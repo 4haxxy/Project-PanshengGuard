@@ -1,0 +1,14 @@
+# The exact versions the shipped model was trained and tested with (Python 3.14).
+# scikit-learn must match the version that saved model.pkl, vectorizer.pkl and
+# scaler.pkl, and spaCy decides the words TF-IDF sees. To upgrade, change these
+# on purpose, then run train.py and the experiment scripts again.
+fastapi==0.156.8
+uvicorn[standard]==0.54.0
+scikit-learn==1.9.1
+scipy==1.18.1
+numpy==2.5.4
+spacy==3.8.16
+nltk==3.10.4
+python-dotenv==1.2.4
+requests==2.34.2
+pydantic==2.14.1
