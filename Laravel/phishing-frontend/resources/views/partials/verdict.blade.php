@@ -88,7 +88,7 @@
      data-animate="{{ $animate ? '1' : '0' }}">
 
     <div class="scanner-bar">
-        <span class="scanner-bar-brand"><x-brand-mark /> PanshengGuard</span>
+        <span class="scanner-bar-brand"><x-brand-icon /> PanshengGuard</span>
         <span class="scanner-bar-sep" aria-hidden="true"></span>
         <span class="scanner-bar-title" data-scan-title>Threat assessment</span>
         <div class="scanner-bar-right">

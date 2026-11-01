@@ -15,7 +15,10 @@
         <aside class="auth-side">
             <a href="{{ route('home') }}" class="brand">
                 <span class="brand-mark"><x-brand-mark /></span>
-                <span>PanshengGuard</span>
+                <span class="brand-text">
+                    <span class="brand-name">Pansheng<span>Guard</span></span>
+                    <span class="brand-tagline">Email threat analysis</span>
+                </span>
             </a>
 
             <div>
@@ -32,7 +35,10 @@
         <main class="auth-main">
             <a href="{{ route('home') }}" class="brand auth-brand-mobile">
                 <span class="brand-mark"><x-brand-mark /></span>
-                <span>PanshengGuard</span>
+                <span class="brand-text">
+                    <span class="brand-name">Pansheng<span>Guard</span></span>
+                    <span class="brand-tagline">Email threat analysis</span>
+                </span>
             </a>
             <div class="auth-top">
                 <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch colour theme">

@@ -93,9 +93,9 @@
             <div class="split-body">
                 <p>
                     Emails you submit are used only to produce your result. Email addresses, phone numbers and
-                    card numbers are masked automatically before analysis. Only a short, masked excerpt is stored
-                    with each analysis, and you can delete any analysis &mdash; or your whole account and
-                    everything tied to it &mdash; at any time.
+                    card numbers are masked automatically before analysis, and only masked text is stored with
+                    each analysis. You can delete any analysis &mdash; or your whole account and everything tied
+                    to it &mdash; at any time. <a href="{{ route('privacy') }}">Read the full privacy policy</a>.
                 </p>
             </div>
         </section>

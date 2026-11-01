@@ -24,15 +24,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=8">
+    <link rel="icon" href="{{ asset('favicon.svg') }}?v=3" type="image/svg+xml">
 </head>
 <body>
 
     <div class="error-shell">
         <a href="{{ url('/') }}" class="brand">
             <span class="brand-mark"><x-brand-mark /></span>
-            <span>PanshengGuard</span>
+            <span class="brand-text">
+                <span class="brand-name">Pansheng<span>Guard</span></span>
+                <span class="brand-tagline">Email threat analysis</span>
+            </span>
         </a>
 
         <div class="error-code">@yield('code')</div>

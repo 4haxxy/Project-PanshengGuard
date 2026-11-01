@@ -16,4 +16,12 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_the_privacy_policy_is_public(): void
+    {
+        $this->get('/privacy')
+            ->assertOk()
+            ->assertSee('Privacy policy')
+            ->assertSee('Google API Services User Data Policy');
+    }
 }

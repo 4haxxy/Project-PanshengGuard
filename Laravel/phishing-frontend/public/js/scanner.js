@@ -233,6 +233,26 @@
             });
         }
 
+        // Paste: on a phone the email arrives through the clipboard from the
+        // mail app, and a long-press inside the box is easy to miss.
+        var pasteBtn = scanner.querySelector('[data-paste]');
+        if (pasteBtn && navigator.clipboard && navigator.clipboard.readText) {
+            pasteBtn.hidden = false;
+            pasteBtn.addEventListener('click', function () {
+                navigator.clipboard.readText().then(function (text) {
+                    if (!text) return;
+                    textarea.value = text;
+                    updateCount();
+                    textarea.focus();
+                    textarea.setSelectionRange(0, 0);
+                    textarea.scrollTop = 0;
+                }).catch(function () {
+                    // Permission refused: leave the box for the keyboard's own paste.
+                    textarea.focus();
+                });
+            });
+        }
+
         // "Analyze email" in the hero scrolls here; put the cursor in the box.
         document.querySelectorAll('[data-focus-scanner]').forEach(function (link) {
             link.addEventListener('click', function () {

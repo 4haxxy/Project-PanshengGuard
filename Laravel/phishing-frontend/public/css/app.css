@@ -48,6 +48,14 @@
   --accent-ink: #1E40AF;
   --accent-2: #0891B2;
 
+  /* Logo ("Sitting on the Shield", light version) */
+  --logo-ink: #0F172A;
+  --logo-shield: #1D4ED8;
+  --logo-line: #64748B;
+  --logo-wave: #0A8BC9;
+  --logo-guard: #1D4ED8;
+  --logo-tagline: #64748B;
+
   /* Risk bands (1–10 score) */
   --risk-low: #15803D;
   --risk-low-soft: #E8F6EE;
@@ -129,6 +137,13 @@
   --accent-soft: rgba(59, 130, 246, 0.12);
   --accent-ink: #93C5FD;
   --accent-2: #22D3EE;
+
+  --logo-ink: #FFFFFF;
+  --logo-shield: #3B82F6;
+  --logo-line: #94A3B8;
+  --logo-wave: #38BDF8;
+  --logo-guard: #60A5FA;
+  --logo-tagline: #94A3B8;
 
   --risk-low: #34D399;
   --risk-low-soft: rgba(52, 211, 153, 0.10);
@@ -330,24 +345,152 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-8) 0; }
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--text);
+  color: var(--logo-ink);
   font-family: var(--font-display);
-  font-weight: 650;
-  font-size: 1.02rem;
-  letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.brand:hover { color: var(--text); }
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--text);
-  color: var(--bg);
+.brand:hover { color: var(--logo-ink); }
+.brand-mark { display: block; flex: none; width: 52px; }
+.brand-mark svg { display: block; width: 100%; height: auto; }
+.brand-text { display: flex; flex-direction: column; gap: 3px; line-height: 1; }
+.brand-name { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.025em; }
+.brand-name span { color: var(--logo-guard); }
+.brand-tagline {
+  color: var(--logo-tagline);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.56rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
-.brand-mark svg { width: 16px; height: 16px; }
+.auth-side .brand-mark, .error-shell .brand-mark { width: 64px; }
+.footer .brand, .auth-side .brand, .error-shell .brand { gap: 12px; }
+.footer .brand-name, .auth-side .brand-name, .error-shell .brand-name { font-size: 1.4rem; }
+.footer .brand-tagline, .auth-side .brand-tagline, .error-shell .brand-tagline { font-size: 0.62rem; }
+@media (max-width: 420px) {
+  .nav .brand-name { font-size: 1.05rem; }
+  .nav .brand-tagline { display: none; }
+}
+
+/* Mark colours: see components/brand-mark.blade.php */
+.logo-shield { fill: var(--logo-shield); }
+.logo-tick { stroke: #FFFFFF; }
+.logo-ink { stroke: var(--logo-ink); }
+.logo-eye { fill: var(--logo-ink); }
+.logo-line { stroke: var(--logo-line); }
+.logo-wave { stroke: var(--logo-wave); }
+
+/* Animated logo (navbar and footer), after panshengguard-website.vercel.app.
+   States are classes set by ui.js: .in once the intro has played, .catch and
+   .caught while the footer figure lands an email, and .scrolled / .open on
+   the nav, where the figure stands up. */
+.nav { transition: border-color 0.35s var(--ease); }
+.nav:not(.scrolled):not(.open) { border-bottom-color: transparent; }
+.nav .brand { position: relative; height: 100%; padding-left: 104px; transition: padding 1.2s var(--ease); }
+.nav .brand-mark { position: absolute; left: -6px; top: 4px; width: 110px; pointer-events: none; }
+.nav .brand-mark svg, .foot-mark { overflow: visible; }
+.nav.scrolled .brand, .nav.open .brand { padding-left: 68px; }
+
+.foot-logo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); cursor: pointer; }
+.foot-mark { display: block; width: 150px; height: auto; margin-left: -4px; }
+
+/* Idle: the rod sways, the float bobs, the water ripples. */
+.logo-anim .la-rod {
+  transform-box: view-box;
+  transform-origin: 155px 272px;
+  animation: logo-sway 5.5s ease-in-out infinite;
+  transition: transform 0.8s var(--ease);
+}
+.logo-anim .la-wave { animation: logo-ripple 4s ease-in-out infinite; }
+.logo-anim .la-bob { transform-box: fill-box; animation: logo-bob 3.2s ease-in-out infinite; }
+.nav .brand:hover .la-bob { animation-duration: 1.4s; }
+.logo-anim .la-line {
+  transform-box: view-box;
+  transform-origin: 478px 40px;
+  transition: transform 0.8s var(--ease), stroke-dashoffset 1.1s var(--ease);
+}
+.logo-anim .la-float { transition: opacity 0.4s var(--ease), transform 0.6s var(--ease); }
+.logo-anim .la-tick { stroke-dasharray: 170; stroke-dashoffset: 0; transition: stroke-dashoffset 0.7s var(--ease); }
+.logo-anim .la-shield { transform-box: view-box; transform-origin: 156px 400px; }
+
+/* Intro, once: the line drops in, the float lands, the tick draws itself. */
+.js .logo-anim:not(.in) .la-line { stroke-dasharray: 380; stroke-dashoffset: 380; }
+.js .logo-anim:not(.in) .la-float { opacity: 0; transform: translateY(-40px); }
+.js .logo-anim:not(.in) .la-tick { stroke-dashoffset: 170; }
+.js .logo-anim.in .la-line { stroke-dasharray: 380; }
+.js .logo-anim.in .la-float { transition-delay: 0.7s; }
+.js .logo-anim.in .la-tick { transition-delay: 1s; }
+
+/* Catch: the rod lifts, a phishing email comes up on the hook, then the
+   tick redraws and the shield pulses. */
+.la-env { opacity: 0; transform: translateY(40px); transition: opacity 0.4s var(--ease), transform 0.9s var(--ease); }
+.la-env-body { fill: #FFFFFF; stroke: #0F172A; }
+.la-env-flap { stroke: #0F172A; }
+.la-hook { stroke: #DC2626; }
+.logo-anim.catch .la-rod { animation: none; transform: rotate(-9deg); }
+.logo-anim.catch .la-line { transform: scaleY(0.74); }
+.logo-anim.catch .la-float { opacity: 0; }
+.logo-anim.catch .la-bob { animation-play-state: paused; }
+.logo-anim.catch .la-env { opacity: 1; transform: translateY(-104px); transition-delay: 0.15s; }
+.logo-anim.caught .la-tick { animation: logo-redraw 0.7s var(--ease); }
+.logo-anim.caught .la-shield { animation: logo-pulse 0.7s var(--ease); }
+
+/* Navbar: scrolled (or menu open), the figure stands up holding the shield. */
+.nav-mark .la-shield-g {
+  transform-box: view-box;
+  transform-origin: 156px 408px;
+  transition: transform 1.5s cubic-bezier(0.55, 0.05, 0.25, 1);
+}
+.nav-mark .la-rod, .nav-mark .la-wave-g { transition: opacity 0.7s var(--ease) 0.45s, transform 1s var(--ease) 0.35s; }
+.nav-mark .la-sit { transition: opacity 0.7s var(--ease) 0.5s, transform 1.1s var(--ease) 0.4s; }
+.nav-mark .la-stand { opacity: 0; transform: translateY(46px); transition: opacity 0.55s var(--ease), transform 0.9s var(--ease); }
+.nav-mark .la-stand-line { stroke: var(--logo-shield); }
+:is(.nav.scrolled, .nav.open) .nav-mark .la-shield-g { transform: translate(-67px, -183.5px) scale(0.515, 0.588); }
+:is(.nav.scrolled, .nav.open) .nav-mark .la-rod {
+  animation: none;
+  opacity: 0;
+  transform: translateY(-14px);
+  transition: opacity 0.6s var(--ease), transform 0.9s var(--ease);
+}
+:is(.nav.scrolled, .nav.open) .nav-mark .la-wave-g,
+:is(.nav.scrolled, .nav.open) .nav-mark .la-sit { opacity: 0; transition: opacity 0.6s var(--ease), transform 0.9s var(--ease); }
+:is(.nav.scrolled, .nav.open) .nav-mark .la-wave-g { transform: translateY(30px); }
+:is(.nav.scrolled, .nav.open) .nav-mark .la-sit { transform: translateY(-22px); }
+:is(.nav.scrolled, .nav.open) .nav-mark .la-stand {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.9s var(--ease) 0.55s, transform 1.2s cubic-bezier(0.3, 0.6, 0.25, 1) 0.45s;
+}
+
+/* Phones: a smaller figure and tighter spacing keep the menu button on screen. */
+@media (max-width: 420px) {
+  .nav-inner { gap: var(--s-3); }
+  .nav .brand { padding-left: 70px; }
+  .nav .brand-mark { left: -4px; top: 8px; width: 80px; }
+  .nav.scrolled .brand, .nav.open .brand { padding-left: 52px; }
+}
+@media (max-width: 380px) {
+  .nav .brand { padding-left: 62px; }
+  .nav .brand-mark { width: 72px; }
+  .nav .brand-name { font-size: 0.95rem; }
+  .nav-actions { gap: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-anim .la-rod, .logo-anim .la-wave, .logo-anim .la-bob { animation: none !important; }
+  .js .logo-anim .la-line, .js .logo-anim .la-float, .js .logo-anim .la-tick {
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .nav .brand, .nav-mark * { transition-delay: 0s !important; }
+}
+
+@keyframes logo-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+@keyframes logo-sway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-2.2deg); } }
+@keyframes logo-ripple { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-14px); } }
+@keyframes logo-redraw { from { stroke-dashoffset: 170; } to { stroke-dashoffset: 0; } }
+@keyframes logo-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.06); } }
 
 .nav-links {
   display: flex;
@@ -652,7 +795,7 @@ input[type="checkbox"] {
 .alert-error svg { color: var(--danger); }
 .alert + .alert { margin-top: var(--s-2); }
 
-.flash-stack { padding-top: var(--s-6); }
+.flash-stack { padding-top: var(--s-12); } /* clears the navbar logo, which hangs below the bar at the top of the page */
 .flash-stack .alert { animation: drop-in 0.3s var(--ease-out); }
 
 .field .alert, .auth-field .alert { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); font-size: 0.82rem; }
@@ -871,7 +1014,7 @@ input[type="checkbox"] {
   font-size: 0.9rem;
   letter-spacing: -0.01em;
 }
-.scanner-bar-brand svg { width: 16px; height: 16px; color: var(--accent); }
+.scanner-bar-brand svg { width: 22px; height: 22px; }
 .scanner-bar-sep { width: 1px; height: 18px; background: var(--line-strong); }
 .scanner-bar-title {
   color: var(--text-3);
@@ -1990,6 +2133,30 @@ a.page-btn:hover { border-color: var(--line-strong); background: var(--bg-muted)
 .def-list strong { font-weight: 600; }
 .def-list span { color: var(--text-3); }
 @media (max-width: 560px) { .def-list li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Home: the phone app and the Gmail extension, side by side */
+.get-it {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-6);
+  margin-top: var(--s-10);
+}
+.get-it .panel { display: flex; flex-direction: column; }
+.get-it .panel + .panel { margin-top: 0; }
+.get-it .process-icon { margin: 0 0 var(--s-4); }
+.get-it h3 { font-size: 1.1rem; }
+.get-it p { flex: 1; margin-top: var(--s-2); color: var(--text-2); }
+.get-it .btn-row { margin-top: var(--s-5); }
+@media (max-width: 860px) { .get-it { grid-template-columns: 1fr; } }
+/* On a phone the app comes first, and a download meant for a computer is no use. */
+@media (hover: none) and (pointer: coarse) {
+  .get-it .is-phone { order: -1; }
+  .desktop-only { display: none !important; }
+}
+/* Inside the installed app, offering the app again is noise. */
+@media (display-mode: standalone) {
+  .hide-in-app { display: none !important; }
+}
 
 /* --------------------------------------------------------------------------
    17. Profile

@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
@@ -55,7 +54,7 @@ class SocialiteController extends Controller
                 // every open session go, so only the verified owner has access.
                 if (is_null($user->email_verified_at)) {
                     $user->forceFill([
-                        'password' => Str::random(40),
+                        'password' => null,
                         'remember_token' => null,
                         'api_token' => null,
                         'api_token_created_at' => null,
@@ -84,7 +83,11 @@ class SocialiteController extends Controller
                 'email' => $googleUser->getEmail(),
                 'google_id' => $googleUser->getId(),
                 'avatar' => $googleUser->getAvatar(),
-                'password' => Str::random(24), // unused, but keeps column non-empty
+                // No password: a random one would be a password nobody knows,
+                // and the profile page would ask for it before changing the
+                // password or deleting the account. Null also makes the page
+                // show "Managed by your Google account" instead.
+                'password' => null,
                 'email_verified_at' => now(), // Google already verified this email
             ]);
         }

@@ -1,0 +1,139 @@
+@extends('layouts.site')
+
+@section('title', 'Privacy policy — PanshengGuard')
+
+@section('content')
+
+<div class="container">
+    <header class="page-head">
+        <div class="eyebrow">Privacy</div>
+        <h1 style="max-width: 18ch;">Privacy policy</h1>
+        <p class="lead">
+            What PanshengGuard keeps when you use it, why it keeps it, and how to remove it.
+            Last updated 22 October 2026.
+        </p>
+    </header>
+
+    <div class="page-body">
+        <section class="split reveal">
+            <div>
+                <div class="eyebrow">01</div>
+                <h2>Your account</h2>
+            </div>
+            <div class="split-body">
+                <p>
+                    An account holds your name, your email address and your analysis history. If you register
+                    with a password, only a one-way hash of it is stored.
+                </p>
+                <p>
+                    If you sign in with Google, Google shares your name, email address, profile picture link and
+                    account ID with PanshengGuard. They are used only to create your account and sign you in.
+                    Google sign-in does not give PanshengGuard access to your Gmail or to any other Google data.
+                </p>
+            </div>
+        </section>
+
+        <section class="split reveal">
+            <div>
+                <div class="eyebrow">02</div>
+                <h2>Emails you analyse</h2>
+            </div>
+            <div class="split-body">
+                <p>
+                    Emails are analysed on PanshengGuard&rsquo;s own server. Email addresses, phone numbers and
+                    card numbers are masked before analysis. Each analysis stores:
+                </p>
+                <ul class="def-list">
+                    <li><strong>Excerpt</strong><span>The first 200 characters of the email, masked</span></li>
+                    <li><strong>Word list</strong><span>The words the model read: lower case, masked, without numbers, punctuation or common words</span></li>
+                    <li><strong>Result</strong><span>The verdict, scores, matched techniques, link results and tips</span></li>
+                </ul>
+                <p style="margin-top: 16px;">
+                    Analyses made without an account are stored with an anonymous session reference and no name or
+                    email address. If you then sign in in the same browser, they move into your account.
+                </p>
+            </div>
+        </section>
+
+        <section class="split reveal">
+            <div>
+                <div class="eyebrow">03</div>
+                <h2>Link checks</h2>
+            </div>
+            <div class="split-body">
+                <p>
+                    When link checking is on, as it is by default on the website, the links found in the email are
+                    sent to VirusTotal to check their reputation, and the server&rsquo;s log records which links
+                    were found. Nothing else from the email is sent to VirusTotal.
+                </p>
+            </div>
+        </section>
+
+        <section class="split reveal">
+            <div>
+                <div class="eyebrow">04</div>
+                <h2>Gmail extension</h2>
+            </div>
+            <div class="split-body">
+                <p>
+                    The extension reads a message only when you press its scan button. It sends that message&rsquo;s
+                    text and the sender&rsquo;s address to PanshengGuard with your extension token. The sender&rsquo;s
+                    address is used for the check and is not stored. The extension does not check links with
+                    VirusTotal, and only a hash of your token is kept.
+                </p>
+            </div>
+        </section>
+
+        <section class="split reveal">
+            <div>
+                <div class="eyebrow">05</div>
+                <h2>Cookies and connections</h2>
+            </div>
+            <div class="split-body">
+                <p>
+                    PanshengGuard sets only the cookies it needs to work: your session, form protection, and a
+                    &ldquo;remember me&rdquo; cookie that keeps you signed in. While a session is active, the server
+                    stores it with your IP address and browser type. Your light or dark theme choice is saved in
+                    your own browser. There are no adverts, analytics or tracking cookies.
+                </p>
+                <p>
+                    The site is delivered through Cloudflare, and its fonts are loaded from Google Fonts, so your
+                    browser also connects to those services.
+                </p>
+            </div>
+        </section>
+
+        <section class="split reveal">
+            <div>
+                <div class="eyebrow">06</div>
+                <h2>Sharing</h2>
+            </div>
+            <div class="split-body">
+                <p>
+                    Your data is not sold, rented or used for advertising, and it is not shared beyond the services
+                    named on this page. PanshengGuard&rsquo;s use of information received from Google APIs adheres
+                    to the
+                    <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>,
+                    including the Limited Use requirements.
+                </p>
+            </div>
+        </section>
+
+        <section class="split reveal">
+            <div>
+                <div class="eyebrow">07</div>
+                <h2>Deleting your data</h2>
+            </div>
+            <div class="split-body">
+                <p>
+                    You can delete any analysis from your history. Deleting your account in Settings permanently
+                    removes the account and every analysis in it. If you signed in with Google, you can also remove
+                    PanshengGuard from your Google account at
+                    <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">myaccount.google.com/connections</a>.
+                </p>
+            </div>
+        </section>
+    </div>
+</div>
+
+@endsection

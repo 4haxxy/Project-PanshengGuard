@@ -208,7 +208,7 @@ function setStatus(text, kind = '') {
 
 async function load() {
   const { apiBase, token } = await chrome.storage.local.get({
-    apiBase: 'http://127.0.0.1:8001',
+    apiBase: 'https://pansheng.my',
     token: '',
   });
   el('apiBase').value = apiBase;
@@ -224,7 +224,7 @@ async function load() {
 
 async function save() {
   await chrome.storage.local.set({
-    apiBase: el('apiBase').value.trim() || 'http://127.0.0.1:8001',
+    apiBase: el('apiBase').value.trim() || 'https://pansheng.my',
     token: el('token').value.trim(),
   });
   setStatus('Saved.', 'ok');

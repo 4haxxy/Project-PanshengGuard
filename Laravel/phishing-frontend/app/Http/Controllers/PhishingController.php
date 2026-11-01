@@ -60,4 +60,43 @@ class PhishingController extends Controller
             'scan' => $outcome['scan'],
         ]);
     }
+
+    /**
+     * Where Android delivers text shared into the installed app (share_target
+     * in public/manifest.json) - usually an email selected in the Gmail app.
+     *
+     * It only fills the scanner; the person still presses Analyze. So a page
+     * elsewhere gains nothing by posting here, which is why this route can
+     * skip the CSRF check - a share sheet has no token to send.
+     */
+    public function share(Request $request)
+    {
+        $request->validate([
+            'title' => 'nullable|string',
+            'text' => 'nullable|string',
+            'url' => 'nullable|string',
+        ]);
+
+        $title = trim((string) $request->input('title'));
+        $text = trim((string) $request->input('text'));
+        $url = trim((string) $request->input('url'));
+
+        // Apps fill these differently: Gmail sends the selection as text, some
+        // apps add the subject as title, and a browser shares a page as title
+        // plus url. Keep each piece once, subject line first as the scanner asks.
+        $parts = [];
+        if ($title !== '' && !str_starts_with($text, $title)) {
+            $parts[] = $title;
+        }
+        if ($text !== '') {
+            $parts[] = $text;
+        }
+        if ($url !== '' && !str_contains($text, $url)) {
+            $parts[] = $url;
+        }
+
+        return redirect()
+            ->to(route('home') . '#scanner')
+            ->withInput(['email_text' => mb_substr(implode("\n\n", $parts), 0, 50000)]);
+    }
 }

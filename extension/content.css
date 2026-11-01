@@ -44,11 +44,11 @@
 }
 .pg-button::before {
   content: '';
-  width: 14px;
-  height: 14px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E") center / contain no-repeat;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  /* The site's favicon: the sitting figure, shield and rod on the brand tile. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-40 -19 600 600'%3E%3Crect x='-40' y='-19' width='600' height='600' rx='135' fill='%231D4ED8'/%3E%3Cg fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M155 272 478 40' stroke-width='26'/%3E%3Cpath d='M478 40V420' stroke-width='12'/%3E%3Ccircle cx='123' cy='125' r='34' stroke-width='26'/%3E%3Cpath d='M123 160V286H258L298 358' stroke-width='28'/%3E%3Cpath d='M125 208 186 238 160 268M128 230 172 254' stroke-width='24'/%3E%3C/g%3E%3Cpath d='M22 295H290V380C290 450 232 497 156 522C80 497 22 450 22 380Z' fill='%23fff'/%3E%3Cpath d='M100 386 140 426 214 352' fill='none' stroke='%231D4ED8' stroke-width='38' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='478' cy='437' r='26' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .pg-button:hover:not(:disabled) { background: #1E2A44; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15, 23, 42, .14); }
 .pg-button:active:not(:disabled) { transform: none; box-shadow: none; }
@@ -92,14 +92,8 @@
   margin-bottom: 12px;
 }
 .pg-brand { display: inline-flex; align-items: center; gap: 8px; }
-.pg-mark {
-  width: 22px; height: 22px;
-  display: inline-grid; place-items: center;
-  border-radius: 6px;
-  background: #0B1426;
-  color: #FFFFFF;
-}
-.pg-mark svg { width: 13px; height: 13px; display: block; }
+.pg-mark { width: 22px; height: 22px; display: inline-block; flex-shrink: 0; }
+.pg-mark svg { width: 100%; height: 100%; display: block; }
 .pg-brand-name { font-weight: 650; font-size: 13px; letter-spacing: -0.01em; color: #0B1426; }
 .pg-status {
   font: 600 10px/1 "JetBrains Mono", ui-monospace, Consolas, monospace;

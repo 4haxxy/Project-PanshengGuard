@@ -1,5 +1,5 @@
 <button type="button" class="btn btn-danger" id="delete-account-open"
-        onclick="document.getElementById('delete-account-confirm').hidden = false; this.hidden = true; document.getElementById('password').focus();">
+        onclick="document.getElementById('delete-account-confirm').hidden = false; this.hidden = true; document.querySelector('#delete-account-confirm .field input').focus();">
     <x-icon name="trash" />
     Delete account
 </button>
@@ -10,11 +10,20 @@
         @method('delete')
 
         <div class="field">
-            <label for="password">Confirm your password to permanently delete your account</label>
-            <input id="password" name="password" type="password" placeholder="Password">
-            @error('password', 'userDeletion')
-                <div class="alert alert-error"><x-icon name="alert-circle" /><span>{{ $message }}</span></div>
-            @enderror
+            @if (Auth::user()->password)
+                <label for="password">Confirm your password to permanently delete your account</label>
+                <input id="password" name="password" type="password" placeholder="Password">
+                @error('password', 'userDeletion')
+                    <div class="alert alert-error"><x-icon name="alert-circle" /><span>{{ $message }}</span></div>
+                @enderror
+            @else
+                {{-- Google accounts have no password, so they confirm with their email. --}}
+                <label for="confirm_email">Type {{ Auth::user()->email }} to permanently delete your account</label>
+                <input id="confirm_email" name="confirm_email" type="email" autocomplete="off" placeholder="{{ Auth::user()->email }}">
+                @error('confirm_email', 'userDeletion')
+                    <div class="alert alert-error"><x-icon name="alert-circle" /><span>{{ $message }}</span></div>
+                @enderror
+            @endif
         </div>
 
         <div class="btn-row" style="margin-top: 16px;">

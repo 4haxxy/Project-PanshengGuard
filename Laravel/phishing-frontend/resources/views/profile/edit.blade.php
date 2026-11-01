@@ -50,6 +50,10 @@
                     outside the site and cannot use your session. Generate one here and paste it into the
                     extension&rsquo;s settings.
                 </p>
+                <p>
+                    Not installed yet? <a href="{{ route('extension') }}">Download the extension</a> and follow the
+                    steps.
+                </p>
             </div>
             <div class="body">
                 @if (session('api_token_plain'))

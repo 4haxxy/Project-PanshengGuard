@@ -27,5 +27,5 @@ The backend's own `risk` label still appears in the report under *Model details*
 
 ## Run (unchanged)
     cd Piton && python -m uvicorn main:app --reload --port 8000
-    cd Laravel/phishing-frontend && php artisan serve --port=8001
+    cd Laravel/phishing-frontend && php artisan serve --port=8001 --no-reload
 Reload the unpacked extension in `chrome://extensions` to pick up the new UI.

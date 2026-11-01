@@ -96,4 +96,53 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_google_user_is_asked_for_their_email_instead_of_a_password(): void
+    {
+        $user = User::factory()->create(['password' => null, 'google_id' => 'google-123']);
+
+        $this
+            ->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Managed by your Google account.')
+            ->assertSee('name="confirm_email"', false)
+            ->assertDontSee('name="current_password"', false);
+    }
+
+    public function test_google_user_can_delete_their_account_by_typing_their_email(): void
+    {
+        $user = User::factory()->create(['password' => null, 'google_id' => 'google-123']);
+
+        $response = $this
+            ->actingAs($user)
+            ->delete('/profile', [
+                'confirm_email' => $user->email,
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+    }
+
+    public function test_google_user_must_type_their_own_email_to_delete_account(): void
+    {
+        $user = User::factory()->create(['password' => null, 'google_id' => 'google-123']);
+
+        $response = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->delete('/profile', [
+                'confirm_email' => 'someone-else@example.com',
+            ]);
+
+        $response
+            ->assertSessionHasErrorsIn('userDeletion', 'confirm_email')
+            ->assertRedirect('/profile');
+
+        $this->assertNotNull($user->fresh());
+    }
 }

@@ -57,23 +57,30 @@ function severityFor(v) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** PanshengGuard mark, built as DOM nodes (no innerHTML inside Gmail). */
+/**
+ * PanshengGuard icon, as in the site's favicon: the sitting figure, shield and
+ * rod in white on the brand tile. Built as DOM nodes (no innerHTML inside Gmail).
+ */
 function brandMark() {
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('viewBox', '-40 -19 600 600');
   svg.setAttribute('aria-hidden', 'true');
+  const line = { fill: 'none', stroke: '#FFFFFF', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
   [
-    'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',
-    'M8 12h8',
-  ].forEach((d) => {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', d);
-    svg.appendChild(path);
+    ['rect', { x: '-40', y: '-19', width: '600', height: '600', rx: '135', fill: '#1D4ED8' }],
+    ['path', { ...line, d: 'M155 272 478 40', 'stroke-width': '26' }],
+    ['path', { ...line, d: 'M478 40V420', 'stroke-width': '12' }],
+    ['circle', { ...line, cx: '123', cy: '125', r: '34', 'stroke-width': '26' }],
+    ['path', { ...line, d: 'M123 160V286H258L298 358', 'stroke-width': '28' }],
+    ['path', { ...line, d: 'M125 208 186 238 160 268M128 230 172 254', 'stroke-width': '24' }],
+    ['path', { d: 'M22 295H290V380C290 450 232 497 156 522C80 497 22 450 22 380Z', fill: '#FFFFFF' }],
+    ['path', { d: 'M100 386 140 426 214 352', fill: 'none', stroke: '#1D4ED8', 'stroke-width': '38',
+               'stroke-linecap': 'round', 'stroke-linejoin': 'round' }],
+    ['circle', { cx: '478', cy: '437', r: '26', fill: '#FFFFFF' }],
+  ].forEach(([tag, attrs]) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([name, value]) => node.setAttribute(name, value));
+    svg.appendChild(node);
   });
   return svg;
 }

@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // browsers block the stylesheet and scripts as mixed content.
         $middleware->trustProxies(at: '*');
 
+        // Android posts text shared into the installed app to /share, and a
+        // share sheet has no CSRF token. The route only pre-fills the scanner.
+        $middleware->validateCsrfTokens(except: ['share']);
+
         // The browser extension calls from a chrome-extension:// origin, so
         // the API routes need CORS. Web routes deliberately do not - nothing
         // outside the site should be posting to them.

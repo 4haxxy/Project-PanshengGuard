@@ -7,7 +7,7 @@ Kat File Piton
 .\.venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000
 
 Kat Laravel
-php artisan serve --port=8001
+php artisan serve --port=8001 --no-reload
 
 Nak Attack Data(Kat Piton)
 .\.venv\Scripts\python.exe attack.py
@@ -35,7 +35,7 @@ Terminal 1 - Kat File Piton
 Terminal 2 - Kat Laravel
   php artisan view:clear        
 # lepas tukar design / blade
-  php artisan serve --port=8001
+  php artisan serve --port=8001 --no-reload
 
 Buka: http://127.0.0.1:8001
 Lepas edit CSS/JS/blade -> Ctrl + F5 kat browser
@@ -109,6 +109,29 @@ METHOD 2 - DEPLOY GUNA DOCKER + CLOUDFLARE (link public)
 
 
 ==================================================
+METHOD 3 - KAT MINI PC GUNA DOMAIN pansheng.my (tanpa Docker)
+==================================================
+
+Semua dah set. Bila mini PC hidup dan dah login Windows, website terus
+jalan kat https://pansheng.my (shortcut "PanshengGuard" dalam Startup
+folder jalankan start-pansheng.ps1 sendiri).
+
+Hidup / matikan sendiri (kat folder projek):
+  powershell -ExecutionPolicy Bypass -File .\start-pansheng.ps1
+  powershell -ExecutionPolicy Bypass -File .\stop-pansheng.ps1
+
+- Lepas ubah code Python / train model baru -> stop, lepas tu start balik
+- Ubah Laravel (blade/css/js/php) -> tak payah restart, Ctrl + F5 je
+- Nak run cara METHOD 1 dalam VSCode -> stop-pansheng dulu (port sama)
+- Log ada dalam folder logs\
+- Orang lain nak guna extension -> https://pansheng.my/extension
+  (butang Download + cara pasang, ada link kat homepage juga)
+- Guna kat phone -> https://pansheng.my/app
+  (install jadi app; Android boleh Share email dari Gmail terus ke scanner,
+   iPhone copy email lepas tu tekan Paste)
+
+
+==================================================
 CHROME EXTENSION
 ==================================================
 
@@ -117,7 +140,9 @@ CHROME EXTENSION
 3. Website: http://127.0.0.1:8001/profile -> Generate token -> copy
 4. Klik icon PanshengGuard -> Connection settings -> paste token
    -> Save -> Test connection (kena keluar "Connected as ...")
-5. Extension guna http://127.0.0.1:8001 -> jalan untuk Cara 1 & Cara 2
+5. Default server extension: https://pansheng.my
+   Kalau run local (Cara 1 / Cara 2) -> Connection settings ->
+   Server address: http://127.0.0.1:8001
 
 Lepas reload extension -> REFRESH tab Gmail (F5),
 kalau tak keluar "Extension context invalidated".

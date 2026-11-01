@@ -61,7 +61,7 @@
             <div class="scanner {{ $initialState }} fade-up d4" data-scanner="intake" data-spotlight>
 
                 <div class="scanner-bar">
-                    <span class="scanner-bar-brand"><x-brand-mark /> PanshengGuard</span>
+                    <span class="scanner-bar-brand"><x-brand-icon /> PanshengGuard</span>
                     <span class="scanner-bar-sep" aria-hidden="true"></span>
                     <span class="scanner-bar-title" data-scan-title>{{ $scanError ? 'Analysis interrupted' : 'Analyze an email' }}</span>
                     <div class="scanner-bar-right">
@@ -121,6 +121,11 @@
                                         <input type="checkbox" name="check_urls" value="1" checked>
                                         Check links with VirusTotal
                                     </label>
+                                    {{-- Unhidden by scanner.js where the browser can read the clipboard. --}}
+                                    <button type="button" class="text-btn flex" data-paste data-when="idle error" hidden>
+                                        <x-icon name="clipboard" />
+                                        Paste
+                                    </button>
                                     <button type="button" class="text-btn flex" data-sample data-when="idle error">
                                         <x-icon name="file-text" />
                                         Use a sample email
@@ -305,9 +310,57 @@
         </div>
     </section>
 
+    {{-- ==================================================================
+         Phone app and Gmail extension
+         ================================================================== --}}
+    <section class="section hide-in-app">
+        <div class="container">
+            <div class="section-head reveal" style="margin-bottom: 0;">
+                <div class="eyebrow">Use it anywhere</div>
+                <h2>Check emails where you read them.</h2>
+                <p>Paste an email here any time, or bring PanshengGuard closer to your inbox.</p>
+            </div>
+
+            <div class="get-it reveal">
+                <div class="panel panel-pad">
+                    <div class="process-icon"><x-icon name="puzzle" /></div>
+                    <h3>On a computer</h3>
+                    <p>
+                        The Gmail extension adds a <strong>Scan with PanshengGuard</strong> button to the email you
+                        are reading, and saves every scan to your history.
+                    </p>
+                    <div class="btn-row">
+                        {{-- Goes through the install page, which starts the download
+                             and keeps the "Load unpacked" steps on screen. --}}
+                        <a href="{{ route('extension', ['download' => 1]) }}" class="btn btn-primary btn-label-caps desktop-only">
+                            <x-icon name="download" />
+                            Download extension
+                        </a>
+                        <a href="{{ route('extension') }}" class="btn btn-secondary btn-label-caps">How to install</a>
+                    </div>
+                </div>
+
+                <div class="panel panel-pad is-phone">
+                    <div class="process-icon"><x-icon name="smartphone" /></div>
+                    <h3>On your phone</h3>
+                    <p>
+                        Add PanshengGuard to your home screen. On Android, share an email from the Gmail app straight
+                        into the scanner.
+                    </p>
+                    <div class="btn-row">
+                        <a href="{{ route('app') }}" class="btn btn-primary btn-label-caps">
+                            <x-icon name="smartphone" />
+                            Get the app
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/scanner.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/scanner.js') }}?v=4" defer></script>
     <script src="{{ asset('js/hero.js') }}?v=1" defer></script>
 @endpush

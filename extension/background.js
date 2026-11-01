@@ -9,8 +9,10 @@
  * Keeping the token here also means it is never exposed to page scripts.
  */
 
+// The public site, so a copy downloaded from it works after pasting a token.
+// Running the site locally? Change the server address in the popup.
 const DEFAULTS = {
-  apiBase: 'http://127.0.0.1:8001',
+  apiBase: 'https://pansheng.my',
   token: '',
 };
 

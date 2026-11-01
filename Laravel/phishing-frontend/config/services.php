@@ -45,4 +45,11 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    // The Chrome extension folder, zipped for the /extension download. It sits
+    // next to the Laravel folder in the project, so the Docker image (which
+    // only copies Laravel) has to mount it and set EXTENSION_PATH.
+    'extension' => [
+        'path' => env('EXTENSION_PATH', base_path('../../extension')),
+    ],
+
 ];

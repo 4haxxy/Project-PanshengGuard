@@ -108,8 +108,10 @@ php artisan view:clear
 Start Laravel:
 
 ```bash
-php artisan serve --port=8001
+php artisan serve --port=8001 --no-reload
 ```
+
+Keep `--no-reload` on Windows with Laravel Herd. Without it the server fails to start with "Unable to start curl module".
 
 Open the website:
 
@@ -192,7 +194,33 @@ docker compose restart piton
 - After retraining the model, rebuild the `piton` service if the updated model files need to be copied into the Docker image.
 - Stop local Uvicorn and Laravel servers before starting Docker if they are already using ports 8000 and 8001.
 
+## METHOD 3 — RUN ON THE MINI PC AT pansheng.my
+
+This is how the project runs on the mini PC: without Docker, served at https://pansheng.my through a Cloudflare tunnel.
+
+Already set up on the mini PC:
+- the Python virtual environment in `Piton/.venv` (see Method 1)
+- `cloudflared`, with a tunnel named `pansheng` that sends `pansheng.my` and `www.pansheng.my` to `http://127.0.0.1:8001`. Its settings are in `%USERPROFILE%\.cloudflared\config.yml`.
+- a **PanshengGuard** shortcut in the Windows Startup folder, which runs `start-pansheng.ps1` at sign-in
+
+To start or stop everything by hand, from the project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-pansheng.ps1
+powershell -ExecutionPolicy Bypass -File .\stop-pansheng.ps1
+```
+
+- After changing Python code or retraining the model, stop and start again. Laravel changes (PHP, Blade, CSS, JS) apply without a restart.
+- Before running the servers yourself as in Method 1, run `stop-pansheng.ps1`, because both use ports 8000 and 8001.
+- Each service writes to the `logs` folder.
+- `APP_DEBUG=false` in `.env`, so visitors never see error details. They are still written to `storage/logs/laravel.log`.
+- For Google sign-in on the public site, add `https://pansheng.my/auth/google/callback` in Google Cloud Console and set `GOOGLE_REDIRECT_URI` to it.
+
 ## CHROME EXTENSION SETUP
+
+Users of the public site install it from https://pansheng.my/extension: **Download extension**, then the steps on that page. The zip is built from the `extension` folder on every download, and the home page and the extension section of Settings link there.
+
+To load it from the project instead, for development:
 
 1. Open `chrome://extensions`.
 2. Enable Developer mode.
@@ -204,5 +232,17 @@ docker compose restart piton
 8. Click Test Connection and confirm that it reports a successful connection.
 9. Reload the extension and refresh the Gmail tab if necessary.
 
-The extension is configured to connect to the local Laravel frontend. Public access through Cloudflare may require additional configuration.
+The extension connects to `https://pansheng.my` by default. When you run the site locally (Method 1 or 2), set the server address in Connection settings to `http://127.0.0.1:8001`.
+
+## ON A PHONE
+
+Chrome extensions do not run on phones, so the site itself installs as an app (a PWA). https://pansheng.my/app explains it to users:
+
+- **Android:** install from Chrome, then in the Gmail app select an email's text and **Share** it to PanshengGuard. It arrives in the scanner, ready for **Analyze email**.
+- **iPhone:** **Add to Home Screen** from Safari, copy the email, and use **Paste** in the scanner. iOS does not let home-screen apps receive shares.
+
+How it is wired:
+- `public/manifest.json` makes the site installable and registers the share target.
+- `public/icons/` holds the app icons, rendered from `public/favicon.svg`.
+- `POST /share` receives the shared text and pre-fills the scanner. It never runs an analysis itself, which is why it can skip the CSRF check.
 

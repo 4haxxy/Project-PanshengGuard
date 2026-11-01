@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExtensionDownloadController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\PhishingController;
 use App\Http\Controllers\ProfileController;
@@ -9,7 +10,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PhishingController::class, 'index'])->name('home');
 Route::post('/analyze', [PhishingController::class, 'analyze'])->name('analyze');
+Route::post('/share', [PhishingController::class, 'share'])->name('share');
 Route::view('/about', 'about')->name('about');
+Route::view('/privacy', 'privacy')->name('privacy');
+Route::get('/extension', [ExtensionDownloadController::class, 'show'])->name('extension');
+Route::get('/extension/download', [ExtensionDownloadController::class, 'download'])->name('extension.download');
+Route::view('/app', 'mobile')->name('app');
 
 Route::get('/auth/google/redirect', [SocialiteController::class, 'redirectToGoogle'])->name('auth.google');
 Route::get('/auth/google/callback', [SocialiteController::class, 'handleGoogleCallback']);

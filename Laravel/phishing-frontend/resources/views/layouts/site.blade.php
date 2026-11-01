@@ -15,8 +15,11 @@
     <nav class="nav" aria-label="Main">
         <div class="container nav-inner">
             <a href="{{ route('home') }}" class="brand" aria-label="PanshengGuard home">
-                <span class="brand-mark"><x-brand-mark /></span>
-                <span>PanshengGuard</span>
+                <span class="brand-mark"><x-brand-mark-nav /></span>
+                <span class="brand-text">
+                    <span class="brand-name">Pansheng<span>Guard</span></span>
+                    <span class="brand-tagline">Email threat analysis</span>
+                </span>
             </a>
 
             <ul class="nav-links" id="navLinks">
@@ -83,10 +86,16 @@
         <div class="container">
             <div class="footer-inner">
                 <div>
-                    <a href="{{ route('home') }}" class="brand">
-                        <span class="brand-mark"><x-brand-mark /></span>
-                        <span>PanshengGuard</span>
-                    </a>
+                    {{-- Hover or tap the logo and the figure catches a phishing email. --}}
+                    <div class="foot-logo">
+                        <x-brand-mark-footer />
+                        <a href="{{ route('home') }}" class="brand">
+                            <span class="brand-text">
+                                <span class="brand-name">Pansheng<span>Guard</span></span>
+                                <span class="brand-tagline">Email threat analysis</span>
+                            </span>
+                        </a>
+                    </div>
                     <p>Email threat analysis that explains its reasoning &mdash; so you can see the threat before you click.</p>
                 </div>
                 <div>
@@ -95,12 +104,15 @@
                         <li><a href="{{ route('home') }}#scanner">Analyze an email</a></li>
                         <li><a href="{{ Route::has('dashboard') ? route('dashboard') : '#' }}">Dashboard</a></li>
                         <li><a href="{{ Route::has('history') ? route('history') : '#' }}">Analysis history</a></li>
+                        <li><a href="{{ Route::has('extension') ? route('extension') : '#' }}">Gmail extension</a></li>
+                        <li><a href="{{ Route::has('app') ? route('app') : '#' }}">Phone app</a></li>
                     </ul>
                 </div>
                 <div>
                     <h4>Project</h4>
                     <ul>
                         <li><a href="{{ Route::has('about') ? route('about') : '#' }}">About PanshengGuard</a></li>
+                        <li><a href="{{ Route::has('privacy') ? route('privacy') : '#' }}">Privacy policy</a></li>
                         @auth
                             <li><a href="{{ Route::has('profile.edit') ? route('profile.edit') : '#' }}">Browser extension</a></li>
                         @else

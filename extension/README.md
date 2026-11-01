@@ -4,6 +4,10 @@ Checks the email you are reading in Gmail against the PanshengGuard detector,
 without copying it into the website. Scans made here are saved to your account
 and appear in the same history and dashboard as scans made on the site.
 
+People who use the public site install it from <https://pansheng.my/extension>.
+That page zips this folder on every download, so the download always matches
+the code here, and it walks through each step below.
+
 ## Loading it
 
 1. Start both servers:
@@ -15,15 +19,16 @@ and appear in the same history and dashboard as scans made on the site.
 
    # Terminal 2 — web app (from the project folder)
    cd Laravel\phishing-frontend
-   php artisan serve --port=8001
+   php artisan serve --port=8001 --no-reload
    ```
 
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick this folder (`extension` in the project folder).
 4. Sign in at <http://127.0.0.1:8001>, open **Profile → Browser Extension**, and
    click **Generate token**. Copy it — it is shown once.
-5. Click the extension icon, paste the token, press **Save**, then
-   **Test connection**. It should say `Connected as <your name>`.
+5. Click the extension icon, set **Server address** to `http://127.0.0.1:8001`,
+   paste the token, press **Save**, then **Test connection**. It should say
+   `Connected as <your name>`.
 
 ## Using it
 
@@ -111,11 +116,13 @@ retrieved later. Generating a new token revokes the old one.
 | `content.js` | Injected into Gmail; extracts the message, draws the banner |
 | `content.css` | Banner styling, scoped under `.pg-` so it cannot inherit Gmail's CSS |
 | `popup.html` / `popup.css` / `popup.js` | Paste-box scanner, result card, connection settings |
+| `icons/` | Toolbar and extensions-page icons: 16/32 from the site's `public/favicon.svg`, 48/128 from `public/icons/icon-512.png` |
 
 ## Known limits
 
 - Gmail only. Outlook and Yahoo use entirely different markup.
 - URL scanning is off by default for extension calls, because VirusTotal's free
   tier allows four requests a minute and an email can contain several links.
-- The server address defaults to `http://127.0.0.1:8001`; change it in the popup
-  if you run Laravel on a different port.
+- The server address defaults to `https://pansheng.my`, so a copy downloaded from
+  the site works once a token is pasted. When you run the site locally, change it
+  in the popup to `http://127.0.0.1:8001`.

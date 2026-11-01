@@ -3,6 +3,7 @@
  *
  *  - theme toggle (light / dark, remembered per browser)
  *  - mobile navigation
+ *  - animated logo (navbar figure stands up on scroll, footer catch)
  *  - reveal-on-scroll for marketing sections
  *  - busy state on form submit buttons
  *
@@ -24,19 +25,77 @@
     });
 
     /* ---- Mobile navigation ------------------------------------------- */
+    var nav = document.querySelector('.nav');
     var toggle = document.getElementById('navToggle');
     var links = document.getElementById('navLinks');
     if (toggle && links) {
+        // .open on the nav as well, so the logo stands up out of the menu's way.
         toggle.addEventListener('click', function () {
             var open = links.classList.toggle('open');
+            if (nav) nav.classList.toggle('open', open);
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && links.classList.contains('open')) {
                 links.classList.remove('open');
+                if (nav) nav.classList.remove('open');
                 toggle.setAttribute('aria-expanded', 'false');
             }
         });
+    }
+
+    /* ---- Animated logo ------------------------------------------------
+       The motion itself is CSS (app.css, "Animated logo"); this only sets
+       the state classes. With reduced motion the logo is shown finished. */
+    if (nav) {
+        var onScroll = function () { nav.classList.toggle('scrolled', window.scrollY > 16); };
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+    }
+
+    var navMark = document.querySelector('.nav-mark');
+    var footMark = document.querySelector('.foot-mark');
+    var footLogo = document.querySelector('.foot-logo');
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduceMotion) {
+        document.querySelectorAll('.logo-anim').forEach(function (svg) { svg.classList.add('in'); });
+    } else {
+        if (navMark) {
+            setTimeout(function () { navMark.classList.add('in'); }, 350);
+            var brand = navMark.closest('.brand');
+            brand.addEventListener('mouseenter', function () {
+                navMark.classList.add('caught');
+                setTimeout(function () { navMark.classList.remove('caught'); }, 800);
+            });
+        }
+
+        var catchIt = function (svg) {
+            if (svg.classList.contains('catch')) return;
+            svg.classList.add('catch');
+            setTimeout(function () { svg.classList.add('caught'); }, 1050);
+            setTimeout(function () { svg.classList.remove('catch'); }, 2600);
+            setTimeout(function () { svg.classList.remove('caught'); }, 3300);
+        };
+
+        if (footMark && 'IntersectionObserver' in window) {
+            var shown = false;
+            var footIo = new IntersectionObserver(function (entries) {
+                if (!entries[0].isIntersecting || shown) return;
+                shown = true;
+                footMark.classList.add('in');
+                setTimeout(function () { catchIt(footMark); }, 1900);
+                footIo.disconnect();
+            }, { threshold: 0.4 });
+            footIo.observe(footMark);
+
+            footLogo.addEventListener('mouseenter', function () { if (shown) catchIt(footMark); });
+            footLogo.addEventListener('click', function (e) {
+                if (!e.target.closest('a')) catchIt(footMark);
+            });
+        } else if (footMark) {
+            footMark.classList.add('in');
+        }
     }
 
     /* ---- Reveal on scroll -------------------------------------------- */
