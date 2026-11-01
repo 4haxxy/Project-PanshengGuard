@@ -1,7 +1,7 @@
 {
   "threshold": 0.5,
-  "dataset": "malaysia_phishing_dataset_final.csv",
-  "n_text_features": 2716,
+  "dataset": "malaysia_phishing_dataset_merged_clean.csv",
+  "n_text_features": 5000,
   "feature_order": [
     "link_has_ip",
     "link_is_shortener",
