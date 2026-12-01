@@ -24,7 +24,7 @@ class DashboardController extends Controller
         $days = collect(range(self::CHART_DAYS - 1, 0))->map(fn ($i) => Carbon::now()->subDays($i)->format('Y-m-d'));
         $perDay = $days->mapWithKeys(fn ($d) => [$d => ['PHISHING' => 0, 'LEGITIMATE' => 0]])->all();
 
-        $totals = ['scans' => 0, 'phishing' => 0, 'guest' => 0, 'web' => 0, 'extension' => 0, 'legacy' => 0, 'sealed' => 0];
+        $totals = ['scans' => 0, 'phishing' => 0, 'guest' => 0, 'web' => 0, 'extension' => 0, 'eml' => 0, 'legacy' => 0, 'sealed' => 0];
         $techniques = [];
 
         // One pass over every scan. Only the columns the summaries need.
@@ -34,7 +34,7 @@ class DashboardController extends Controller
             $totals['phishing'] += $scan->label === 'PHISHING' ? 1 : 0;
             $totals['guest'] += $scan->user_id === null ? 1 : 0;
             $totals['sealed'] += $scan->seal_sha256 ? 1 : 0;
-            $totals[in_array($scan->evidence_source, ['web', 'extension'], true) ? $scan->evidence_source : 'legacy']++;
+            $totals[in_array($scan->evidence_source, ['web', 'extension', 'eml'], true) ? $scan->evidence_source : 'legacy']++;
 
             if ($scan->created_at >= $since) {
                 $day = $scan->created_at->format('Y-m-d');

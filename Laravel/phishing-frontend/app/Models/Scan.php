@@ -30,6 +30,7 @@ class Scan extends Model
         'evidence_bytes',
         'evidence_source',
         'link_hosts',
+        'eml_report',
     ];
 
     // verify_token, seal_sha256 and sealed_at are deliberately not fillable:
@@ -42,6 +43,7 @@ class Scan extends Model
         'checklist' => 'array',
         'signals' => 'array',
         'link_hosts' => 'array',
+        'eml_report' => 'array',
         'link_trusted' => 'boolean',
         'probability' => 'float',
         'sophistication_score' => 'float',

@@ -31,7 +31,7 @@
     $urls = $scan->url_results ?? [];
     $signals = $scan->signals ?? [];
 
-    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension'];
+    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension', 'eml' => 'Original email file (.eml) uploaded to PanshengGuard'];
     $intact = $verification['intact'];
 @endphp
 <!DOCTYPE html>
@@ -127,7 +127,8 @@
 {{-- ===== 2. Evidence item ===== --}}
 <h2>2. Evidence item</h2>
 <table class="kv">
-    <tr><td class="k">Item</td><td>E-01 &middot; Email message text (suspected phishing)</td></tr>
+    @php $isEml = $scan->evidence_source === 'eml'; $eml = $scan->eml_report; @endphp
+    <tr><td class="k">Item</td><td>E-01 &middot; {{ $isEml ? 'Original email file (.eml)' : 'Email message text' }} (suspected phishing)</td></tr>
     <tr>
         <td class="k">SHA-256 (original)</td>
         <td>
@@ -138,18 +139,65 @@
             @endif
         </td>
     </tr>
-    <tr><td class="k">Size</td><td>{{ $scan->evidence_bytes !== null ? number_format($scan->evidence_bytes) . ' bytes (UTF-8)' : '—' }}</td></tr>
+    <tr><td class="k">Size</td><td>{{ $scan->evidence_bytes !== null ? number_format($scan->evidence_bytes) . ($isEml ? ' bytes (whole file)' : ' bytes (UTF-8)') : '—' }}</td></tr>
     <tr>
         <td class="k">Hash method</td>
-        <td class="small">SHA-256 of the UTF-8 text as received, with line endings normalised to LF and leading/trailing whitespace removed. Paste the original into the verification page to recompute it in the browser.</td>
+        <td class="small">
+            @if ($isEml)
+                SHA-256 of the .eml file exactly as uploaded, byte for byte, including every attachment. Choose the original file on the verification page to recompute it in the browser.
+            @else
+                SHA-256 of the UTF-8 text as received, with line endings normalised to LF and leading/trailing whitespace removed. Paste the original into the verification page to recompute it in the browser.
+            @endif
+        </td>
     </tr>
     <tr>
         <td class="k">Retention</td>
-        <td class="small">The full email is <b>not</b> stored by PanshengGuard. Only the hash above and the masked excerpt below are kept. The person holding the original email is responsible for preserving it.</td>
+        <td class="small">
+            The full email{{ $isEml ? ' file and its attachments are' : ' is' }} <b>not</b> stored by PanshengGuard. Only the hash{{ $isEml ? 'es' : '' }} above{{ $isEml ? ' and below' : '' }} and the masked excerpt are kept. The person holding the original email is responsible for preserving it.
+        </td>
     </tr>
+    @if ($isEml && $eml)
+        <tr>
+            <td class="k">Sender authentication</td>
+            <td>
+                SPF <b>{{ strtoupper($eml['auth']['spf'] ?? 'not recorded') }}</b> &middot;
+                DKIM <b>{{ strtoupper($eml['auth']['dkim'] ?? 'not recorded') }}</b> &middot;
+                DMARC <b>{{ strtoupper($eml['auth']['dmarc'] ?? 'not recorded') }}</b>
+                <br><span class="small muted">
+                    From domain {{ $eml['from_domain'] ?? '—' }}{{ $eml['reply_to_domain'] ? ' · replies to ' . $eml['reply_to_domain'] : '' }}{{ $eml['origin_ip'] ? ' · sending IP ' . $eml['origin_ip'] : '' }}
+                </span>
+            </td>
+        </tr>
+    @endif
 </table>
 <div style="margin-top: 6px;" class="muted small">Stored excerpt (first 200 characters, personal data masked):</div>
 <div class="excerpt">{{ $scan->email_snippet }}</div>
+
+@if ($isEml && $eml && !empty($eml['attachments']))
+    <div class="keep">
+        <div style="margin-top: 8px; font-weight: bold;">Attachments inside the file (not opened, not stored)</div>
+        <table class="grid">
+            <tr><th style="width: 9%;">Item</th><th style="width: 27%;">Name and type</th><th>SHA-256</th><th style="width: 24%;">Findings</th></tr>
+            @foreach ($eml['attachments'] as $i => $attachment)
+                <tr>
+                    <td>E-01.{{ $i + 1 }}</td>
+                    <td>{{ $attachment['filename'] }}<br><span class="muted">{{ $attachment['content_type'] }} &middot; {{ number_format($attachment['size']) }} bytes</span></td>
+                    <td class="mono">{{ $attachment['sha256'] ?? '—' }}</td>
+                    <td>
+                        @forelse ($attachment['flags'] as $flag)
+                            <span class="{{ $flag['severity'] === 'high' ? 'bad' : '' }}">{{ $flag['text'] }}</span><br>
+                        @empty
+                            <span class="muted">No warning signs</span><br>
+                        @endforelse
+                        @if ($attachment['virustotal'])
+                            <span class="muted">VirusTotal: {{ $attachment['virustotal']['status'] === 'unknown' ? 'never seen' : $attachment['virustotal']['status'] }}{{ $attachment['virustotal']['total'] ? ' (' . $attachment['virustotal']['malicious'] . '/' . $attachment['virustotal']['total'] . ')' : '' }}</span>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </table>
+    </div>
+@endif
 
 {{-- ===== 3. Findings ===== --}}
 <div class="keep">

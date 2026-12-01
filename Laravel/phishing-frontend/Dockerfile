@@ -16,6 +16,7 @@ RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --pr
 
 COPY . .
 RUN composer dump-autoload --optimize --no-dev \
+ && cp php-ini/pansheng.ini /usr/local/etc/php/conf.d/zz-pansheng.ini \
  && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && chmod +x docker/entrypoint.sh
 

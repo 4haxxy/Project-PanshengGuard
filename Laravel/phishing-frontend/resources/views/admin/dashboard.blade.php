@@ -15,7 +15,7 @@
     };
     $tqLabels = ['urgency' => 'Urgency', 'authority' => 'False Authority', 'fear' => 'Fear', 'scarcity' => 'Scarcity'];
     $phishRate = $totals['scans'] ? round($totals['phishing'] / $totals['scans'] * 100, 1) : 0;
-    $maxChannel = max(1, $totals['web'], $totals['extension'], $totals['legacy']);
+    $maxChannel = max(1, $totals['web'], $totals['extension'], $totals['eml'], $totals['legacy']);
     $maxTechnique = max(1, ...array_values($techniques ?: [0]));
 
     $api = $health['api'];
@@ -81,6 +81,7 @@
                 @foreach ([
                     ['web', 'Website', 'band-channel'],
                     ['extension', 'Gmail extension', 'band-channel-alt'],
+                    ['eml', 'Uploaded .eml file', 'band-channel-eml'],
                     ['legacy', 'Before evidence capture', 'band-channel-muted'],
                 ] as [$key, $name, $band])
                     <div class="dist-row {{ $band }}">

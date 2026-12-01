@@ -1,0 +1,2 @@
+# Email files must stay byte for byte: their SHA-256 is the evidence hash.
+*.eml binary

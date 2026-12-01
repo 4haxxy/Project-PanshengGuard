@@ -130,6 +130,9 @@ class ThreatIntel
         $entries = $scan->link_hosts
             ?? array_map(fn ($host) => ['host' => $host, 'trusted' => null], $this->hosts($scan));
 
+        // Hosts that came out of QR codes in an uploaded .eml file's pictures.
+        $qrHosts = array_filter(array_column($scan->eml_report['qr_codes'] ?? [], 'host'));
+
         $links = [];
         foreach ($entries as $entry) {
             $host = BrandDetector::normaliseHost($entry['host'] ?? '');
@@ -141,6 +144,7 @@ class ThreatIntel
                 'trusted' => isset($entry['trusted']) ? (bool) $entry['trusted'] : null,
                 'lookalike_of' => $lookalikeOf[$host] ?? null,
                 'virustotal' => $virusTotal[$host] ?? null,
+                'via_qr' => in_array($host, $qrHosts, true),
             ];
         }
 
@@ -263,6 +267,7 @@ class ThreatIntel
             'channels' => [
                 'web' => $members->where('evidence_source', 'web')->count(),
                 'extension' => $members->where('evidence_source', 'extension')->count(),
+                'eml' => $members->where('evidence_source', 'eml')->count(),
                 'legacy' => $members->whereNull('evidence_source')->count(),
             ],
         ];

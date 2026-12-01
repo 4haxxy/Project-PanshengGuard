@@ -8,6 +8,8 @@ Replaces from streamlit to Laravel frontend, with a REST API.
 import re
 import html
 import json
+import base64
+import binascii
 import time
 import pickle
 import logging
@@ -27,7 +29,8 @@ from defence import normalise
 from features import FEATURE_ORDER, extract_features, extract_links, find_sender, host_of
 from preprocess import preprocess
 from score import score_label, sophistication_score, generate_tips
-from virustotal import extract_urls, scan_urls, is_configured as virustotal_configured
+from virustotal import MAX_URLS, extract_urls, scan_urls, lookup_files, is_configured as virustotal_configured
+import eml as eml_reader
 
 # -------------------------------------------------
 # CONFIG
@@ -606,10 +609,77 @@ def health():
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 def analyze(payload: AnalyzeRequest, request: Request):
-    client_id = client_key(request)
+    return _run_analysis(payload.email_text, payload.check_urls, payload.sender, client_key(request))
 
+
+class AnalyzeEmlRequest(BaseModel):
+    eml_base64: str = Field(..., description="The whole .eml file, base64-encoded")
+    check_urls: bool = Field(True, description="Check links and attachment hashes with VirusTotal")
+
+
+class AnalyzeEmlResponse(AnalyzeResponse):
+    analysed_text: str   # subject and readable body, as the model read them
+    eml: dict            # sender checks, attachments and pictures: see eml.py
+
+
+@app.post("/api/analyze-eml", response_model=AnalyzeEmlResponse)
+def analyze_eml(payload: AnalyzeEmlRequest, request: Request):
+    """
+    Analyse a whole email file: the same text analysis as /api/analyze, plus
+    the sender checks, attachments and pictures that only the file carries.
+    """
+    try:
+        raw = base64.b64decode(payload.eml_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="The email file could not be read.")
+    if len(raw) > eml_reader.MAX_EML_BYTES:
+        raise HTTPException(status_code=413, detail="The email file is larger than 10 MB.")
+
+    try:
+        parsed = eml_reader.parse(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception:  # a malformed message must not surface as a traceback
+        _audit.exception("eml_unreadable | bytes=%d", len(raw))
+        raise HTTPException(status_code=422, detail="This email file could not be read.")
+
+    # Links the reader never sees as text (behind HTML links, inside QR
+    # codes) go on the end, so the link checks and VirusTotal see them too.
+    text = parsed["text"]
+    if parsed["extra_urls"]:
+        text = f"{text}\n\n" + "\n".join(parsed["extra_urls"])
+    if not text.strip():
+        raise HTTPException(status_code=422, detail="The email has no text, pictures or attachments to analyse.")
+
+    result = _run_analysis(text[:MAX_INPUT_LENGTH], payload.check_urls, parsed["sender"],
+                           client_key(request), priority_urls=parsed["priority_urls"])
+
+    report = parsed["report"]
+    if payload.check_urls:
+        # Riskiest attachments first; pictures last. Hashes only, never the files.
+        ranked = sorted(report["attachments"], key=lambda a: (
+            a["is_image"], -sum(f["severity"] == "high" for f in a["flags"])))
+        verdicts = lookup_files([a["sha256"] for a in ranked if not a["is_image"]])
+        for attachment in report["attachments"]:
+            attachment["virustotal"] = verdicts.get(attachment["sha256"])
+            if (attachment["virustotal"] or {}).get("status") in ("malicious", "suspicious"):
+                report["findings"].append({
+                    "code": "attachment_flagged",
+                    "text": f"VirusTotal engines flag the attachment {attachment['filename']} as {attachment['virustotal']['status']}.",
+                    "severity": "high",
+                })
+
+    _audit.info("eml | bytes=%d | attachments=%d | qr=%d | findings=%s",
+                len(raw), len(report["attachments"]), len(report["qr_codes"]),
+                [f["code"] for f in report["findings"]])
+
+    return AnalyzeEmlResponse(**result.model_dump(), analysed_text=parsed["text"], eml=report)
+
+
+def _run_analysis(email_input, check_urls: bool, sender_hint: str | None, client_id: str,
+                  priority_urls: list[str] | None = None) -> AnalyzeResponse:
+    """The analysis behind both endpoints: one email's text in, a verdict out."""
     # --- Input validation (#3) ---
-    email_input = payload.email_text
     if not isinstance(email_input, str) or not email_input.strip():
         raise HTTPException(status_code=400, detail="Email text cannot be empty.")
 
@@ -671,7 +741,7 @@ def analyze(payload: AnalyzeRequest, request: Request):
     # `signals` below but is not a model input (see features.py), so knowing
     # it never moves the verdict. The extension reads it from Gmail; for
     # pasted text it comes from a "From:" line, when there is one.
-    sender = (payload.sender or "").strip() or find_sender(mail_text)
+    sender = (sender_hint or "").strip() or find_sender(mail_text)
     feats = extract_features(mail_text, sender)
     vec_feats = SCALER.transform(np.array([[feats[k] for k in FEATURE_ORDER]]))
     vec = hstack([vec_text, vec_feats]).tocsr()
@@ -703,8 +773,8 @@ def analyze(payload: AnalyzeRequest, request: Request):
 
     # --- URL scan (VirusTotal) ---
     url_results: list[dict] = []
-    if payload.check_urls:
-        urls = extract_urls(email_input)
+    if check_urls:
+        urls = list(dict.fromkeys(list(priority_urls or []) + extract_urls(email_input)))[:MAX_URLS]
         if urls:
             url_results = scan_urls(urls)
             _audit.info("url_scan | count=%d | urls=%s", len(url_results), [r["url"] for r in url_results])

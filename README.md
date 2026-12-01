@@ -266,6 +266,21 @@ Scans made before this feature have no evidence hash. They are sealed the first 
 
 The report follows the evidence-handling principles of ISO/IEC 27037 (identify, collect, acquire, preserve). It is a prototype and is not certified as legal evidence. Code: `app/Services/EvidenceLedger.php`, `app/Http/Controllers/EvidenceReportController.php`, `resources/views/reports/evidence.blade.php`.
 
+## UPLOADING THE ORIGINAL EMAIL (.eml)
+
+Pasted text carries only what the reader sees. The scanner also accepts the original email file, up to 10 MB. In Gmail: open the email, then **⋮ More** → **Download message**. Drop the file on the scanner or choose it under **Or upload the original email (.eml)**. Sample files are in `demo-emails/`.
+
+The file goes to `POST /api/analyze-eml` (`Piton/eml.py`). The same text analysis runs on the subject and readable body, and the report gains an **Email file** section:
+
+- **Sender checks:** SPF, DKIM and DMARC as the receiving mail server recorded them (`Authentication-Results`), replies going to a different domain, the sending server's domain and IP.
+- **Attachments:** name, type, size and SHA-256 of each one. Warnings cover program and script files, double extensions (`invoice.pdf.exe`), Office macros, web-page attachments, archives (including password-protected zips and dangerous files inside zips), files whose first bytes do not match their name, and right-to-left characters hiding the real extension. VirusTotal is asked about each attachment's hash. **Files are never opened, run or uploaded anywhere.**
+- **Pictures:** QR codes are decoded with OpenCV. A link inside one joins the email's other links for VirusTotal, the lookalike check and Threat intelligence, marked "From a QR code". A payment QR code (DuitNow/EMV) is flagged. An email that is almost all pictures is flagged too, because that is how scams get past text filters.
+- When the file shows serious warning signs, a banner above the report says so, **even when the text model scored the words as harmless**. The model and its verdict are unchanged.
+
+For the evidence report, the SHA-256 covers the whole file byte for byte. The verification page checks a chosen file, and the PDF lists each attachment as a sub-item (E-01.1, E-01.2, ...) with its own hash. The file itself is not stored.
+
+PHP's default upload limit is 2 MB, so `Laravel/phishing-frontend/php-ini/pansheng.ini` raises it for this site only. `start-pansheng.ps1` loads it through `PHP_INI_SCAN_DIR`, and the Docker image copies it into `conf.d`. When running Laravel by hand (Method 1), start it the same way to accept files over 2 MB: `$env:PHP_INI_SCAN_DIR = "$PWD\php-ini"; php artisan serve --port=8001 --no-reload`.
+
 ## ADMIN PANEL
 
 Admin rights are granted only from the command line, never from a page on the site. From `Laravel/phishing-frontend`:

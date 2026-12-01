@@ -33,13 +33,14 @@
                 'signals'        => $result['signals'] ?? [],
                 'linkTrusted'    => $result['link_trusted'] ?? null,
                 'cleanTokens'    => $result['clean_tokens'] ?? null,
-                'emailText'      => trim((string) request()->input('email_text', '')),
+                'emailText'      => $emailText ?? trim((string) request()->input('email_text', '')),
                 'emailIsExcerpt' => false,
                 'animate'        => true,
                 'savedReportUrl' => (isset($scan) && $scan->user_id && auth()->check()) ? route('history.show', $scan) : null,
                 'evidenceReportUrl' => (isset($scan) && $scan->user_id && $scan->user_id === auth()->id()) ? route('history.evidence', $scan) : null,
                 'context'        => 'result',
                 'intel'          => $intel ?? null,
+                'eml'            => $eml ?? null,
             ])
         </div>
     </div>
@@ -47,5 +48,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/scanner.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/scanner.js') }}?v=5" defer></script>
 @endpush

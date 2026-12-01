@@ -14,6 +14,9 @@
     if (!form) return;
 
     var input = form.querySelector('textarea');
+    // Evidence from an uploaded .eml file is checked against the file itself,
+    // byte for byte, with no canonical form.
+    var fileInput = form.querySelector('input[type="file"]');
     var out = form.querySelector('[data-evidence-result]');
     var expected = (form.getAttribute('data-expected') || '').toLowerCase();
 
@@ -45,6 +48,29 @@
 
     form.addEventListener('submit', function (event) {
         event.preventDefault();
+
+        if (fileInput) {
+            var file = fileInput.files && fileInput.files[0];
+            if (!file) {
+                show(false, 'Choose the original .eml file first.');
+                return;
+            }
+            if (!window.crypto || !window.crypto.subtle || !file.arrayBuffer) {
+                show(false, 'This browser cannot compute SHA-256 here. Open the page over HTTPS.');
+                return;
+            }
+            file.arrayBuffer().then(function (buffer) {
+                return window.crypto.subtle.digest('SHA-256', buffer);
+            }).then(function (buffer) {
+                var hash = toHex(buffer);
+                if (hash === expected) {
+                    show(true, '✔ Match: this is the same email file that was analysed.', hash);
+                } else {
+                    show(false, '✘ No match: this file differs from the analysed one (even one byte changes the hash).', hash);
+                }
+            });
+            return;
+        }
 
         if (!input.value.trim()) {
             show(false, 'Paste the original email first.');

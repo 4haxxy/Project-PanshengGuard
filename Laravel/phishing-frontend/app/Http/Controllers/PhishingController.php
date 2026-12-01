@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Auth;
 
 class PhishingController extends Controller
 {
+    /** Largest .eml file accepted, in kilobytes (the API's limit is 10 MB). */
+    public const EML_MAX_KB = 10240;
+
     public function __construct(private PhishingAnalyzer $analyzer)
     {
     }
@@ -20,8 +23,16 @@ class PhishingController extends Controller
 
     public function analyze(Request $request, ThreatIntel $threats)
     {
+        // Pasted text, or the original email as an .eml file. A file wins
+        // when both arrive: it holds everything the text does and more.
         $request->validate([
-            'email_text' => 'required|string|max:50000',
+            'email_text' => ['required_without:eml_file', 'nullable', 'string', 'max:50000'],
+            'eml_file' => ['required_without:email_text', 'nullable', 'file', 'max:' . self::EML_MAX_KB, 'extensions:eml'],
+        ], [
+            'email_text.required_without' => 'Paste an email, or upload it as an .eml file.',
+            'eml_file.extensions' => 'Upload the email as an .eml file. In Gmail: open the email, then ⋮ More, then Download message.',
+            'eml_file.max' => 'The email file must be 10 MB or smaller.',
+            'eml_file.uploaded' => 'The email file could not be uploaded. It must be 10 MB or smaller.',
         ]);
 
         // --- Guest scan limit: one free scan per session, unlimited once logged in ---
@@ -39,16 +50,26 @@ class PhishingController extends Controller
             ? 'user:' . Auth::id()
             : 'guest:' . $request->session()->getId();
 
-        $outcome = $this->analyzer->analyze(
-            emailText: $request->input('email_text'),
-            checkUrls: $request->boolean('check_urls', true),
-            user: Auth::user(),
-            clientId: $clientId,
-            sessionId: $request->session()->getId(),
-        );
+        $file = $request->file('eml_file');
+
+        $outcome = $file
+            ? $this->analyzer->analyzeEml(
+                raw: (string) file_get_contents($file->getRealPath()),
+                checkUrls: $request->boolean('check_urls', true),
+                user: Auth::user(),
+                clientId: $clientId,
+                sessionId: $request->session()->getId(),
+            )
+            : $this->analyzer->analyze(
+                emailText: $request->input('email_text'),
+                checkUrls: $request->boolean('check_urls', true),
+                user: Auth::user(),
+                clientId: $clientId,
+                sessionId: $request->session()->getId(),
+            );
 
         if (!$outcome['ok']) {
-            return back()->with('error', $outcome['error'])->withInput();
+            return back()->with('error', $outcome['error'])->withInput($request->except('eml_file'));
         }
 
         // --- Mark guest scan as used ---
@@ -60,6 +81,12 @@ class PhishingController extends Controller
             'result' => $outcome['result'],
             'scan' => $outcome['scan'],
             'intel' => $threats->forScan($outcome['scan']),
+            // What the email panel shows: the subject and readable body for a
+            // file, the pasted text otherwise.
+            'emailText' => $file
+                ? (string) ($outcome['result']['analysed_text'] ?? '')
+                : trim((string) $request->input('email_text', '')),
+            'eml' => $outcome['scan']->eml_report,
         ]);
     }
 

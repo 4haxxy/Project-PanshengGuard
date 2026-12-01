@@ -76,8 +76,8 @@ class CustodyEvent extends Model
 
         return match ($this->action) {
             self::ACQUIRED => sprintf(
-                'Received via %s, %s bytes, SHA-256 %s…',
-                $d['source'] ?? 'unknown',
+                ($d['source'] ?? null) === 'eml' ? 'Received as %s, %s bytes, SHA-256 %s…' : 'Received via %s, %s bytes, SHA-256 %s…',
+                ($d['source'] ?? null) === 'eml' ? 'an uploaded .eml file' : ($d['source'] ?? 'unknown'),
                 number_format((int) ($d['bytes'] ?? 0)),
                 substr((string) ($d['sha256'] ?? ''), 0, 16),
             ),

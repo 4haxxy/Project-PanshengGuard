@@ -217,3 +217,67 @@ def scan_urls(urls: list[str]) -> list[dict]:
         time.sleep(0.5)
 
     return results
+
+
+MAX_FILES = 3
+FILE_BUDGET = 12   # seconds for all file lookups together
+
+
+def lookup_files(hashes: list[str]) -> dict[str, dict]:
+    """
+    What VirusTotal already knows about attachments, by SHA-256.
+
+    Only the hash is sent: the file itself is never uploaded, because an
+    upload makes it available to VirusTotal's other users and an attachment
+    can hold personal documents. A file VirusTotal has never seen is
+    reported as "unknown", which is not a clean bill of health.
+
+    Like scan_urls this never raises; anything that goes wrong is "error".
+    """
+    results: dict[str, dict] = {}
+    hashes = [h for h in dict.fromkeys(hashes) if re.fullmatch(r"[0-9a-f]{64}", h or "")][:MAX_FILES]
+    if not hashes:
+        return results
+
+    if not API_KEY:
+        _log.warning("virustotal_no_api_key | skipping %d file(s)", len(hashes))
+        return {h: {"status": "error", "malicious": 0, "suspicious": 0, "total": 0} for h in hashes}
+
+    deadline = time.monotonic() + FILE_BUDGET
+    for sha256 in hashes:
+        remaining = deadline - time.monotonic()
+        if remaining <= 1:
+            results[sha256] = {"status": "error", "malicious": 0, "suspicious": 0, "total": 0}
+            continue
+
+        try:
+            response = requests.get(f"{BASE}/files/{sha256}", headers=HEADERS, timeout=min(TIMEOUT, remaining))
+        except requests.RequestException as exc:
+            _log.warning("virustotal_unreachable | GET /files | %s", exc)
+            results[sha256] = {"status": "error", "malicious": 0, "suspicious": 0, "total": 0}
+            continue
+
+        if response.status_code == 404:
+            results[sha256] = {"status": "unknown", "malicious": 0, "suspicious": 0, "total": 0}
+            continue
+        if response.status_code != 200:
+            _log.info("virustotal_http | GET /files | status=%d", response.status_code)
+            results[sha256] = {"status": "error", "malicious": 0, "suspicious": 0, "total": 0}
+            continue
+
+        try:
+            payload = response.json().get("data") or {}
+            stats = (payload.get("attributes") or {}).get("last_analysis_stats") or {}
+        except (ValueError, AttributeError):
+            stats = {}
+        counts = {k: v for k, v in stats.items() if isinstance(v, int) and not isinstance(v, bool)}
+        malicious = counts.get("malicious", 0)
+        suspicious = counts.get("suspicious", 0)
+        results[sha256] = {
+            "status": ("malicious" if malicious > 0 else "suspicious" if suspicious > 0 else "clean") if counts else "unknown",
+            "malicious": malicious,
+            "suspicious": suspicious,
+            "total": sum(counts.values()),
+        }
+
+    return results

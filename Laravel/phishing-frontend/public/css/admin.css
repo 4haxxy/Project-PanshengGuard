@@ -298,3 +298,5 @@
 @media (max-width: 480px) {
   .idle-banner { flex-direction: column; align-items: stretch; text-align: center; padding: var(--s-4); }
 }
+
+.band-channel-eml { --band: var(--ok); }

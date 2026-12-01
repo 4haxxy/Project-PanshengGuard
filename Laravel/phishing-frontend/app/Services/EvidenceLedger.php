@@ -288,6 +288,12 @@ class EvidenceLedger
             $findings['link_hosts'] = $scan->link_hosts;
         }
 
+        // Likewise the checks on an uploaded .eml file: attachments and their
+        // hashes, sender authentication, QR codes.
+        if ($scan->eml_report !== null) {
+            $findings['eml_report'] = $scan->eml_report;
+        }
+
         // The owner's id is left out on purpose: deleting the account sets it
         // to null, and that must not make an untouched record look tampered.
         return hash('sha256', self::canonicalJson([

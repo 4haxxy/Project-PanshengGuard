@@ -1,0 +1,26 @@
+Authentication-Results: mx.google.com; dkim=pass header.i=@gmi.edu.my;
+ spf=pass smtp.mailfrom=noreply@gmi.edu.my; dmarc=pass header.from=gmi.edu.my
+From: GMI Academic Office <noreply@gmi.edu.my>
+To: student@example.com
+Subject: Class schedule for Week 12
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6634395232329158061=="
+
+--===============6634395232329158061==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi everyone,
+Please find the updated class schedule for Week 12 attached. The lab session =
+moves to Wednesday in room 3.2.
+Thanks.
+
+--===============6634395232329158061==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="schedule-week12.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjcgc2NoZWR1bGU=
+
+--===============6634395232329158061==--

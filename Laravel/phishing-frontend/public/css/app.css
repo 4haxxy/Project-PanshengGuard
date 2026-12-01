@@ -1908,6 +1908,101 @@ mark.hl:hover::after { opacity: 1; transform: none; }
 }
 .intel-note { margin: var(--s-4) 0 0; color: var(--text-3); font-size: 0.84rem; }
 
+/* --------------------------------------------------------------------------
+   .eml upload (scanner) and the "Email file" report section
+   -------------------------------------------------------------------------- */
+.eml-upload { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-3); }
+.eml-pick {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-weight: 400;
+  cursor: pointer;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+.eml-pick:hover, .eml-pick.is-drop, textarea.is-drop { border-color: var(--accent); background: var(--accent-soft); }
+.eml-pick > svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.eml-pick b { display: block; color: var(--text); font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+.eml-pick span span { display: block; color: var(--text-3); font-size: 0.8rem; }
+.eml-pick.has-file { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+.eml-pick.is-error { border-color: var(--danger); background: var(--danger-soft); }
+.eml-pick.is-error span span { color: var(--danger); }
+#eml_file:focus-visible + .text-btn, .eml-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eml-howto { margin: var(--s-2) 0 0; color: var(--text-3); font-size: 0.78rem; }
+
+.eml-alert {
+  display: flex;
+  gap: var(--s-4);
+  margin-bottom: var(--s-8);
+  padding: var(--s-5) var(--s-6);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--danger-soft);
+}
+.eml-alert > svg { flex: none; width: 24px; height: 24px; color: var(--danger); }
+.eml-alert strong { display: block; color: var(--text); font-size: 1rem; }
+.eml-alert.is-override strong { color: var(--danger); }
+.eml-alert ul { margin: var(--s-2) 0; padding-left: 1.1em; color: var(--text-2); font-size: 0.9rem; }
+.eml-alert li + li { margin-top: 2px; }
+.eml-alert a { font-size: 0.86rem; font-weight: 600; }
+
+.eml-auth { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin-bottom: var(--s-4); }
+.eml-auth-item { padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.eml-auth-item .k { display: block; color: var(--text-3); font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.12em; }
+.eml-auth-item .v { display: block; margin-top: 2px; font-family: var(--font-mono); font-size: 0.9rem; font-weight: 600; }
+.eml-auth-item.is-ok .v { color: var(--ok); }
+.eml-auth-item.is-bad { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); background: var(--danger-soft); }
+.eml-auth-item.is-bad .v { color: var(--danger); }
+.eml-auth-item.is-warn .v { color: var(--warn); }
+.eml-auth-item.is-none .v { color: var(--text-3); font-family: var(--font-body); font-size: 0.84rem; font-weight: 500; }
+.eml-facts { margin: 0 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.eml-facts > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); }
+.eml-facts > div:first-child { border-top: 0; }
+.eml-facts dt { color: var(--text-3); font-size: 0.84rem; }
+.eml-facts dd { margin: 0; color: var(--text); font-size: 0.9rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .eml-facts > div { grid-template-columns: 1fr; gap: 2px; } }
+.eml-facts code { font-family: var(--font-mono); font-size: 0.84rem; overflow-wrap: anywhere; }
+
+.eml-finding {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius);
+  background: var(--bg-muted);
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+.eml-finding > svg { flex: none; width: 17px; height: 17px; margin-top: 2px; }
+.eml-finding.is-high { background: var(--danger-soft); color: var(--text); }
+.eml-finding.is-high > svg { color: var(--danger); }
+.eml-finding.is-medium { background: var(--warn-soft); color: var(--text); }
+.eml-finding.is-medium > svg { color: var(--warn); }
+.eml-finding.is-info > svg { color: var(--text-3); }
+.eml-finding code { font-family: var(--font-mono); font-size: 0.84rem; overflow-wrap: anywhere; }
+
+.eml-attachment { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.eml-attachment + .eml-attachment { margin-top: var(--s-2); }
+.eml-attachment.is-bad { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.eml-att-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
+.eml-att-head > svg { flex: none; width: 17px; height: 17px; color: var(--text-3); }
+.eml-att-name { flex: 1; min-width: 0; color: var(--text); font-family: var(--font-mono); font-size: 0.88rem; font-weight: 600; overflow-wrap: anywhere; }
+.eml-att-meta { margin-top: 4px; color: var(--text-3); font-size: 0.8rem; }
+.eml-att-flag { margin-top: 6px; padding-left: var(--s-3); border-left: 2px solid var(--warn); color: var(--text-2); font-size: 0.86rem; }
+.eml-att-flag.is-high { border-left-color: var(--danger); color: var(--text); }
+.eml-att-hash { margin-top: 8px; color: var(--text-3); font-family: var(--font-mono); font-size: 0.7rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .eml-auth { grid-template-columns: 1fr; }
+  .eml-upload { flex-direction: column; align-items: stretch; }
+}
+
 /* Model details */
 .kv {
   display: grid;

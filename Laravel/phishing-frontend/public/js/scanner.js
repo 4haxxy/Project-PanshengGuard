@@ -253,6 +253,75 @@
             });
         }
 
+        // The original email as an .eml file. When one is chosen it is what
+        // gets analysed, so the text box stops being required.
+        var emlInput = scanner.querySelector('[data-eml-input]');
+        var emlLabel = scanner.querySelector('[data-eml-label]');
+        var emlClear = scanner.querySelector('[data-eml-clear]');
+        var emlPick = scanner.querySelector('[data-eml-pick]');
+        var emlOriginal = emlLabel ? emlLabel.innerHTML : '';
+        var EML_MAX = 10 * 1024 * 1024;
+
+        function emlFile() {
+            return emlInput && emlInput.files && emlInput.files[0] ? emlInput.files[0] : null;
+        }
+
+        function showEml() {
+            var file = emlFile();
+            var tooBig = !!file && file.size > EML_MAX;
+            textarea.required = !file;
+            if (emlPick) {
+                emlPick.classList.toggle('has-file', !!file);
+                emlPick.classList.toggle('is-error', tooBig);
+            }
+            if (emlClear) emlClear.hidden = !file;
+            if (!emlLabel) return;
+            if (!file) {
+                emlLabel.innerHTML = emlOriginal;
+                return;
+            }
+            emlLabel.textContent = '';
+            var name = document.createElement('b');
+            name.textContent = file.name;
+            var note = document.createElement('span');
+            note.textContent = tooBig
+                ? 'This file is larger than 10 MB. Choose a smaller one.'
+                : Math.max(1, Math.round(file.size / 1024)).toLocaleString() + ' KB. This file is analysed instead of the text box.';
+            emlLabel.appendChild(name);
+            emlLabel.appendChild(note);
+        }
+
+        if (emlInput) {
+            emlInput.addEventListener('change', showEml);
+            if (emlClear) {
+                emlClear.addEventListener('click', function () {
+                    emlInput.value = '';
+                    showEml();
+                });
+            }
+            // Dropping a file on the text box or the upload row picks it too.
+            [textarea, emlPick].forEach(function (zone) {
+                if (!zone) return;
+                zone.addEventListener('dragover', function (e) {
+                    var types = e.dataTransfer ? Array.prototype.slice.call(e.dataTransfer.types || []) : [];
+                    if (types.indexOf('Files') === -1) return;
+                    e.preventDefault();
+                    zone.classList.add('is-drop');
+                });
+                zone.addEventListener('dragleave', function () { zone.classList.remove('is-drop'); });
+                zone.addEventListener('drop', function (e) {
+                    zone.classList.remove('is-drop');
+                    if (!e.dataTransfer || !e.dataTransfer.files.length || typeof DataTransfer === 'undefined') return;
+                    e.preventDefault();
+                    var picked = new DataTransfer();
+                    picked.items.add(e.dataTransfer.files[0]);
+                    emlInput.files = picked.files;
+                    showEml();
+                });
+            });
+            showEml();
+        }
+
         // "Analyze email" in the hero scrolls here; put the cursor in the box.
         document.querySelectorAll('[data-focus-scanner]').forEach(function (link) {
             link.addEventListener('click', function () {
@@ -274,10 +343,12 @@
         // posts the form exactly as before; this only changes what is shown.
         form.addEventListener('submit', function (e) {
             if (form.dataset.submitting === '1') { e.preventDefault(); return; }
-            if (!textarea.value.trim()) return; // let the server's validation speak
+            var file = emlFile();
+            if (file && file.size > EML_MAX) { e.preventDefault(); showEml(); return; }
+            if (!textarea.value.trim() && !file) return; // let the server's validation speak
             form.dataset.submitting = '1';
 
-            if (preview) preview.textContent = textarea.value.trim();
+            if (preview) preview.textContent = file ? 'Reading ' + file.name + '…' : textarea.value.trim();
             setState('analyzing');
             setTitle(scanner, 'Analyzing email');
             setStatus(scanner, 'live', 'Analyzing');

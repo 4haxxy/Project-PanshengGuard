@@ -13,6 +13,10 @@ python-dotenv==1.2.4
 requests==2.34.2
 pydantic==2.14.1
 
+# Reads QR codes in the pictures of an uploaded .eml file (eml.py). Not part
+# of the model, so it can be upgraded without retraining.
+opencv-python-headless==5.1.0.95
+
 # Not used directly: FastAPI pulls it in. The floor keeps out the versions
 # with a ReDoS in trace-context parsing (CVE-2026-126360).
 opentelemetry-api>=1.45.2

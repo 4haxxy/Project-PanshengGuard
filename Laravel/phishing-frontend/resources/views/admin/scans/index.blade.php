@@ -5,7 +5,7 @@
 @section('admin-lead', 'Every analysis from every user and guest. Only the masked excerpt of each email is stored. Opening a case is recorded in its custody log, which its owner can see.')
 
 @php
-    $sourceNames = ['web' => 'Website', 'extension' => 'Extension'];
+    $sourceNames = ['web' => 'Website', 'extension' => 'Extension', 'eml' => '.eml file'];
     $filtered = $filters['q'] !== '' || $filters['label'] || $filters['source'] || $filters['owner'] || $filters['user'];
 @endphp
 
@@ -29,6 +29,7 @@
                 <option value="">Any</option>
                 <option value="web" @selected($filters['source'] === 'web')>Website</option>
                 <option value="extension" @selected($filters['source'] === 'extension')>Gmail extension</option>
+                <option value="eml" @selected($filters['source'] === 'eml')>Uploaded .eml file</option>
                 <option value="legacy" @selected($filters['source'] === 'legacy')>Before evidence capture</option>
             </select>
         </div>

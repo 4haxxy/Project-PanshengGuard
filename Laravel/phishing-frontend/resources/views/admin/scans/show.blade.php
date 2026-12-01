@@ -6,7 +6,7 @@
 
 @php
     $local = fn ($dt) => $dt ? $dt->copy()->setTimezone($tz)->format('d M Y, H:i:s') . ' (UTC' . $dt->copy()->setTimezone($tz)->format('P') . ')' : '—';
-    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension'];
+    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension', 'eml' => 'Original email file (.eml) uploaded to PanshengGuard'];
     $tqLabels = ['urgency' => 'Urgency', 'authority' => 'False Authority', 'fear' => 'Fear', 'scarcity' => 'Scarcity'];
     $found = collect($scan->techniques ?? [])->filter(fn ($hits) => is_array($hits) && count($hits) > 0);
 @endphp

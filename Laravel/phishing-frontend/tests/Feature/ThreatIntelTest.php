@@ -106,7 +106,7 @@ class ThreatIntelTest extends TestCase
         $this->assertTrue($campaign['active']);
         $this->assertSame(['Maybank'], $campaign['brands']);
         $this->assertSame(['maybank2u-secure.example'], $campaign['lookalikes']);
-        $this->assertSame(['web' => 1, 'extension' => 1, 'legacy' => 1], $campaign['channels']);
+        $this->assertSame(['web' => 1, 'extension' => 1, 'eml' => 0, 'legacy' => 1], $campaign['channels']);
         $this->assertEqualsCanonicalizing(array_map(fn ($s) => $s->id, $reports), $campaign['scans']->keys()->all());
     }
 

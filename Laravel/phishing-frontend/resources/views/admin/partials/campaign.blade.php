@@ -4,7 +4,7 @@
 --}}
 @php
     $day = fn ($dt) => $dt ? $dt->copy()->setTimezone($tz)->format('d M Y') : '—';
-    $sourceNames = ['web' => 'Website', 'extension' => 'Extension'];
+    $sourceNames = ['web' => 'Website', 'extension' => 'Extension', 'eml' => '.eml file'];
 @endphp
 
 <article class="campaign {{ $campaign['active'] ? 'is-active' : '' }}" id="{{ $campaign['key'] }}">

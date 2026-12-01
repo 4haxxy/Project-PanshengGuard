@@ -80,7 +80,7 @@
                             <p>Paste or enter the email content you want to analyze &mdash; subject line first, then the body.</p>
                         </div>
 
-                        <form action="{{ route('analyze') }}" method="POST" id="scanForm" data-no-busy>
+                        <form action="{{ route('analyze') }}" method="POST" id="scanForm" enctype="multipart/form-data" data-no-busy>
                             @csrf
 
                             <div class="email-frame">
@@ -108,7 +108,30 @@
                                 </div>
                             </div>
 
+                            {{-- The original email file: attachments, pictures and
+                                 sender checks that pasted text cannot carry. --}}
+                            <div class="eml-upload" data-when="idle error">
+                                <label class="eml-pick" for="eml_file" data-eml-pick>
+                                    <x-icon name="paperclip" />
+                                    <span data-eml-label>
+                                        <b>Or upload the original email (.eml)</b>
+                                        <span>Also checks its attachments, pictures, QR codes and sender. Up to 10 MB.</span>
+                                    </span>
+                                </label>
+                                <input type="file" id="eml_file" name="eml_file" accept=".eml,message/rfc822" class="sr-only" data-eml-input>
+                                <button type="button" class="text-btn" data-eml-clear hidden>Remove file</button>
+                            </div>
+                            <p class="eml-howto" data-when="idle error">
+                                In Gmail, open the email, then <b>&#8942; More</b> &rarr; <b>Download message</b>. In Outlook on the web, <b>&hellip;</b> &rarr; <b>Download</b>.
+                            </p>
+
                             @error('email_text')
+                                <div class="alert alert-error" style="margin-top: 12px;">
+                                    <x-icon name="alert-circle" />
+                                    <span>{{ $message }}</span>
+                                </div>
+                            @enderror
+                            @error('eml_file')
                                 <div class="alert alert-error" style="margin-top: 12px;">
                                     <x-icon name="alert-circle" />
                                     <span>{{ $message }}</span>
@@ -117,6 +140,8 @@
 
                             <div class="scanner-footer">
                                 <div class="scanner-footer-left">
+                                    {{-- Sent when the box is unticked, so turning the check off works. --}}
+                                    <input type="hidden" name="check_urls" value="0">
                                     <label class="check">
                                         <input type="checkbox" name="check_urls" value="1" checked>
                                         Check links with VirusTotal
@@ -361,6 +386,6 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/scanner.js') }}?v=4" defer></script>
+    <script src="{{ asset('js/scanner.js') }}?v=5" defer></script>
     <script src="{{ asset('js/hero.js') }}?v=1" defer></script>
 @endpush

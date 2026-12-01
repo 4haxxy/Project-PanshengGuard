@@ -1,0 +1,174 @@
+Authentication-Results: mx.google.com; dkim=fail header.i=@maybank2u.com.my;
+ spf=fail (google.com: domain of bounce@mailer-x.ru does not designate
+ 203.0.113.9 as permitted sender) smtp.mailfrom=bounce@mailer-x.ru; dmarc=fail
+ (p=REJECT) header.from=maybank2u.com.my
+Received: from mailer-x.ru (mailer-x.ru [203.0.113.9]) by mx.google.com; Mon,
+ 1 Dec 2026 10:00:00 +0800
+Return-Path: <bounce@mailer-x.ru>
+From: Maybank2u Security <security@maybank2u.com.my>
+Reply-To: verify-team@gmail.com
+To: customer@example.com
+Subject: URGENT: Your Maybank2u account has been suspended
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============0449245389127806368=="
+
+--===============0449245389127806368==
+Content-Type: multipart/alternative;
+ boundary="===============8131973714940699714=="
+
+--===============8131973714940699714==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Customer,
+We detected unusual activity. Verify within 24 hours or your account will be =
+closed.
+Scan the QR code or open the attached form.
+
+--===============8131973714940699714==
+MIME-Version: 1.0
+Content-Type: multipart/related;
+ boundary="===============1002204729351249324=="
+
+--===============1002204729351249324==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Dear Customer,</p><p>Verify within 24 hours: <a href=3D"https:=
+//maybannk2u-secure.com/login?session=3DSECRET123">Maybank2u</a></p><img src=
+=3D"cid:qr1"></body></html>
+
+--===============1002204729351249324==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="scan-me.png"
+Content-ID: <qr1>
+MIME-Version: 1.0
+
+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
+vCHyecM/To0oeXa4RSUAAAAASUVORK5CYII=
+
+--===============1002204729351249324==--
+
+--===============8131973714940699714==--
+
+--===============0449245389127806368==
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Invoice_Dec2026.pdf.exe"
+MIME-Version: 1.0
+
+TVqQAGZha2UgcHJvZ3JhbSBieXRlcw==
+
+--===============0449245389127806368==
+Content-Type: application/vnd.ms-word.document.macroEnabled.12
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Form.docm"
+MIME-Version: 1.0
+
+UEsDBCBub3QgcmVhbGx5IGEgZG9jbQ==
+
+--===============0449245389127806368==
+Content-Type: application/zip
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Statement.zip"
+MIME-Version: 1.0
+
+UEsDBBQAAAAAAGOXgV2z+IRJCgAAAAoAAAARAAAAc3RhdGVtZW50LnBkZi5zY3JNWiBwYXlsb2Fk
+UEsBAhQAFAAAAAAAY5eBXbP4hEkKAAAACgAAABEAAAAAAAAAAAAAAIABAAAAAHN0YXRlbWVudC5w
+ZGYuc2NyUEsFBgAAAAABAAEAPwAAADkAAAAAAA==
+
+--===============0449245389127806368==--

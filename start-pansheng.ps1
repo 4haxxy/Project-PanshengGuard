@@ -36,9 +36,12 @@ if (Test-Listening 8000) {
 #    php.exe behind Herd's php.bat wrapper. --no-reload keeps the full
 #    environment: without it, artisan serve strips Windows variables from the
 #    PHP server and it dies with "Unable to start curl module".
+#    PHP_INI_SCAN_DIR adds Laravel\phishing-frontend\php-ini\pansheng.ini (larger
+#    uploads, for .eml files) to this website's PHP only.
 if (Test-Listening 8001) {
     'Website : already running'
 } else {
+    $env:PHP_INI_SCAN_DIR = Join-Path $root 'Laravel\phishing-frontend\php-ini'
     $php = & php -r 'echo PHP_BINARY;'
     Start-Hidden $php @('artisan', 'serve', '--host=127.0.0.1', '--port=8001', '--no-reload') `
         (Join-Path $root 'Laravel\phishing-frontend') 'web'

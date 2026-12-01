@@ -13,7 +13,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/evidence.css') }}?v=3">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=10">
     <meta name="robots" content="noindex">
     {{-- Read by the sign-out countdown in admin.js. --}}
     <meta name="admin-idle" content="{{ \App\Http\Middleware\EnforceAdminSession::idleSeconds() }}">

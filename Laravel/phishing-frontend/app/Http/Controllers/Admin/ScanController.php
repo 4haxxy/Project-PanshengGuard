@@ -39,7 +39,7 @@ class ScanController extends Controller
             $query->where('label', $filters['label']);
         }
         match ($filters['source']) {
-            'web', 'extension' => $query->where('evidence_source', $filters['source']),
+            'web', 'extension', 'eml' => $query->where('evidence_source', $filters['source']),
             'legacy' => $query->whereNull('evidence_source'),
             default => null,
         };

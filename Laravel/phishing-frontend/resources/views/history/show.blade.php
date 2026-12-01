@@ -38,6 +38,7 @@
                 'scannedAt'      => $scan->created_at->format('d M Y, g:i A'),
                 'context'        => 'history',
                 'intel'          => $intel ?? null,
+                'eml'            => $scan->eml_report,
             ])
 
             <section class="settings-section ev-wide" id="evidence" style="margin-top: 64px;">
@@ -128,5 +129,5 @@
 @endpush
 
 @push('scripts')
-    <script src="{{ asset('js/scanner.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/scanner.js') }}?v=5" defer></script>
 @endpush

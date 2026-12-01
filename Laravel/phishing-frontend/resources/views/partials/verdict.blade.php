@@ -41,6 +41,7 @@
     $savedReportUrl = $savedReportUrl ?? null;
     $evidenceReportUrl = $evidenceReportUrl ?? null;
     $intel          = $intel ?? null;
+    $eml            = $eml ?? null;
     $scannedAt      = $scannedAt ?? null;
     $context        = $context ?? 'result';
 
@@ -270,6 +271,51 @@
      ====================================================================== --}}
 <div class="report" id="report">
 
+    @php
+        // Section numbers: Guidance and Email file appear only when there is something to show.
+        $sectionNo = 2 + ((!empty($tips) || !empty($checklist)) ? 1 : 0);
+        $emlNo = $eml ? sprintf('%02d', ++$sectionNo) : null;
+        $intelNo = sprintf('%02d', ++$sectionNo);
+        $modelNo = sprintf('%02d', ++$sectionNo);
+
+        $emlSerious = [];
+        if ($eml) {
+            foreach ($eml['findings'] ?? [] as $f) {
+                if (($f['severity'] ?? '') === 'high') $emlSerious[] = $f['text'];
+            }
+            foreach ($eml['attachments'] ?? [] as $a) {
+                foreach ($a['flags'] ?? [] as $f) {
+                    if (($f['severity'] ?? '') === 'high') $emlSerious[] = $a['filename'] . ': ' . $f['text'];
+                }
+            }
+            $emlSerious = array_values(array_unique($emlSerious));
+        }
+    @endphp
+
+    {{-- The text model reads words only. When the file itself shows danger
+         (an attachment, a failed sender check, a picture-only email), say so
+         above everything, especially when the words alone looked harmless. --}}
+    @if ($emlSerious)
+        <div class="eml-alert {{ $isPhishing ? '' : 'is-override' }}" role="alert">
+            <x-icon name="shield-alert" />
+            <div>
+                <strong>
+                    @if ($isPhishing)
+                        The email file confirms it: {{ count($emlSerious) }} serious warning sign{{ count($emlSerious) === 1 ? '' : 's' }}.
+                    @else
+                        The words look harmless, but the email file shows {{ count($emlSerious) }} serious warning sign{{ count($emlSerious) === 1 ? '' : 's' }}. Treat this email as dangerous.
+                    @endif
+                </strong>
+                <ul>
+                    @foreach (array_slice($emlSerious, 0, 4) as $warning)
+                        <li>{{ $warning }}</li>
+                    @endforeach
+                </ul>
+                <a href="#email-file">See the email file checks</a>
+            </div>
+        </div>
+    @endif
+
     {{-- Detected techniques --}}
     <section class="report-section reveal">
         <div class="report-aside">
@@ -375,13 +421,129 @@
         </section>
     @endif
 
+    {{-- Email file: sender, attachments, pictures --}}
+    @if ($eml)
+        @php
+            $fileSize = function (int $bytes) {
+                if ($bytes < 1024) return $bytes . ' B';
+                if ($bytes < 1048576) return number_format($bytes / 1024, 1) . ' KB';
+                return number_format($bytes / 1048576, 1) . ' MB';
+            };
+            $authClass = fn (?string $v) => match (true) {
+                $v === 'pass' => 'is-ok',
+                in_array($v, ['fail', 'softfail', 'permerror'], true) => 'is-bad',
+                $v === null => 'is-none',
+                default => 'is-warn',
+            };
+            $attachments = $eml['attachments'] ?? [];
+        @endphp
+        <section class="report-section reveal" id="email-file">
+            <div class="report-aside">
+                <div class="eyebrow">{{ $emlNo }} &middot; Email file</div>
+                <h2>Sender, attachments and pictures</h2>
+                <p>What only the original email file shows: who really sent it, what is attached, and what its pictures contain. Attachments are never opened.</p>
+            </div>
+            <div class="report-content">
+                <div class="intel-links-head">Sender checks</div>
+                <div class="eml-auth">
+                    @foreach (['spf' => 'SPF', 'dkim' => 'DKIM', 'dmarc' => 'DMARC'] as $key => $name)
+                        @php $value = $eml['auth'][$key] ?? null; @endphp
+                        <div class="eml-auth-item {{ $authClass($value) }}">
+                            <span class="k">{{ $name }}</span>
+                            <span class="v">{{ $value ? strtoupper($value) : 'Not recorded' }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                <dl class="eml-facts">
+                    <div><dt>From</dt><dd>{{ $eml['from_name'] ?: '—' }}{!! $eml['from_domain'] ? ' &middot; <code>' . e($eml['from_domain']) . '</code>' : '' !!}</dd></div>
+                    @if ($eml['reply_to_domain'])
+                        <div><dt>Replies go to</dt><dd><code>{{ $eml['reply_to_domain'] }}</code></dd></div>
+                    @endif
+                    @if ($eml['return_path_domain'])
+                        <div><dt>Sent by server for</dt><dd><code>{{ $eml['return_path_domain'] }}</code></dd></div>
+                    @endif
+                    @if ($eml['origin_ip'])
+                        <div><dt>Sending IP</dt><dd><code>{{ $eml['origin_ip'] }}</code> &middot; {{ $eml['received_hops'] }} server hop{{ $eml['received_hops'] === 1 ? '' : 's' }}</dd></div>
+                    @endif
+                </dl>
+
+                @foreach ($eml['findings'] ?? [] as $finding)
+                    <div class="eml-finding is-{{ $finding['severity'] }}">
+                        <x-icon :name="$finding['severity'] === 'info' ? 'info' : 'alert-triangle'" />
+                        <span>{{ $finding['text'] }}</span>
+                    </div>
+                @endforeach
+
+                <div class="intel-links-head" style="margin-top: 28px;">Attachments</div>
+                @forelse ($attachments as $attachment)
+                    @php
+                        $high = collect($attachment['flags'])->contains('severity', 'high');
+                        $vt = $attachment['virustotal'];
+                        [$vtClass, $vtText] = match ($vt['status'] ?? null) {
+                            'malicious' => ['intel-malicious', "Malicious: {$vt['malicious']}/{$vt['total']} VirusTotal engines"],
+                            'suspicious' => ['intel-suspicious', "Suspicious: {$vt['suspicious']}/{$vt['total']} VirusTotal engines"],
+                            'clean' => ['intel-clean', "Clean: 0/{$vt['total']} VirusTotal engines"],
+                            'unknown' => ['intel-error', 'Never seen by VirusTotal'],
+                            'error' => ['intel-error', 'VirusTotal could not check it'],
+                            default => ['intel-error', $attachment['is_image'] ? 'Picture: checked for QR codes' : 'Not checked with VirusTotal'],
+                        };
+                    @endphp
+                    <div class="eml-attachment {{ $high || in_array($vt['status'] ?? null, ['malicious', 'suspicious'], true) ? 'is-bad' : '' }}">
+                        <div class="eml-att-head">
+                            <x-icon :name="$attachment['is_image'] ? 'image' : 'file-text'" />
+                            <span class="eml-att-name">{{ $attachment['filename'] }}</span>
+                            <span class="intel-status {{ $vtClass }}">{{ $vtText }}</span>
+                        </div>
+                        <div class="eml-att-meta">
+                            {{ $attachment['content_type'] }} &middot; {{ $fileSize($attachment['size']) }}{{ $attachment['inline'] ? ' · shown inside the email' : '' }}
+                        </div>
+                        @foreach ($attachment['flags'] as $flag)
+                            <div class="eml-att-flag is-{{ $flag['severity'] }}">{{ $flag['text'] }}</div>
+                        @endforeach
+                        @if ($attachment['sha256'])
+                            <div class="eml-att-hash" title="SHA-256 fingerprint of the attachment">SHA-256 {{ $attachment['sha256'] }}</div>
+                        @endif
+                    </div>
+                @empty
+                    <div class="empty-line">
+                        <x-icon name="check-circle" />
+                        This email has no attachments.
+                    </div>
+                @endforelse
+
+                <div class="intel-links-head" style="margin-top: 28px;">Pictures and QR codes</div>
+                <p class="intel-note" style="margin-top: 0;">
+                    {{ $eml['images'] }} picture{{ $eml['images'] === 1 ? '' : 's' }} in the file{{ $eml['remote_images'] ? ', plus ' . $eml['remote_images'] . ' loaded from the internet, which PanshengGuard did not open' : '' }}.
+                    {{ $eml['body_words'] }} readable word{{ $eml['body_words'] === 1 ? '' : 's' }} of text.
+                </p>
+                @forelse ($eml['qr_codes'] ?? [] as $qr)
+                    <div class="eml-finding {{ $qr['kind'] === 'text' ? 'is-info' : 'is-medium' }}">
+                        <x-icon name="scan" />
+                        <span>
+                            QR code in <b>{{ $qr['source'] }}</b>:
+                            @if ($qr['kind'] === 'link' && $qr['host'])
+                                leads to <code>{{ $qr['host'] }}</code>. It is checked with the other links under Threat intelligence.
+                            @elseif ($qr['kind'] === 'payment')
+                                a payment QR code (DuitNow or similar). Pay only through your bank&rsquo;s own app.
+                            @else
+                                contains text, not a link.
+                            @endif
+                        </span>
+                    </div>
+                @empty
+                    <p class="intel-note" style="margin-top: 8px;">No QR codes found in the pictures.</p>
+                @endforelse
+            </div>
+        </section>
+    @endif
+
     {{-- Threat intelligence --}}
     @php
         $intelDay = fn ($dt) => $dt ? $dt->copy()->setTimezone(config('app.display_timezone', 'UTC'))->format('d M Y') : '';
     @endphp
     <section class="report-section reveal">
         <div class="report-aside">
-            <div class="eyebrow">{{ (!empty($tips) || !empty($checklist)) ? '04' : '03' }} &middot; Intelligence</div>
+            <div class="eyebrow">{{ $intelNo }} &middot; Intelligence</div>
             <h2>Threat intelligence</h2>
             <p>Whether PanshengGuard has seen this email before, the brands it uses, and every domain it links to.</p>
         </div>
@@ -463,7 +625,7 @@
                     <div class="intel-row">
                         <span class="intel-status {{ $statusClass }}"><x-icon :name="$statusIcon" /> {{ $statusLabel }}</span>
                         <span class="intel-url" title="{{ $link['host'] }}">{{ $link['host'] }}</span>
-                        <span class="intel-engines">{{ $statusDetail }}</span>
+                        <span class="intel-engines">{{ !empty($link['via_qr']) ? 'From a QR code · ' : '' }}{{ $statusDetail }}</span>
                     </div>
                 @endforeach
 
@@ -509,7 +671,7 @@
     {{-- Model details --}}
     <section class="report-section reveal">
         <div class="report-aside">
-            <div class="eyebrow">{{ (!empty($tips) || !empty($checklist)) ? '05' : '04' }} &middot; Model</div>
+            <div class="eyebrow">{{ $modelNo }} &middot; Model</div>
             <h2>Model details</h2>
             <p>The outputs behind the scores, all on the same CVSS-style 0.0&ndash;10.0 scale.</p>
         </div>

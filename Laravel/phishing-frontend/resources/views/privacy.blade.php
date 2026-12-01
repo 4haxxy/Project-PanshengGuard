@@ -52,6 +52,14 @@
                     <li><strong>Custody log</strong><span>When the analysis was made, sealed, exported as a report, verified or opened by an administrator</span></li>
                 </ul>
                 <p style="margin-top: 16px;">
+                    If you upload the original email as an <strong>.eml file</strong>, the file and its attachments
+                    are read in memory and not kept. Attachments are never opened or run, and pictures are only
+                    examined for QR codes. The analysis also stores the SHA-256 of the whole file; each
+                    attachment&rsquo;s name, type, size and SHA-256; the sender&rsquo;s name and domain (not the full
+                    address); the SPF, DKIM and DMARC results; the sending server&rsquo;s IP address; and the domains
+                    found in QR codes.
+                </p>
+                <p>
                     Analyses made without an account are stored with an anonymous session reference and no name or
                     email address. If you then sign in in the same browser, they move into your account.
                 </p>
@@ -67,7 +75,9 @@
                 <p>
                     When link checking is on, as it is by default on the website, the links found in the email are
                     sent to VirusTotal to check their reputation, and the server&rsquo;s log records which links
-                    were found. Nothing else from the email is sent to VirusTotal.
+                    were found. For an uploaded .eml file, the SHA-256 fingerprints of its attachments are looked up
+                    too; the attachments themselves are never uploaded. Nothing else from the email is sent to
+                    VirusTotal.
                 </p>
             </div>
         </section>

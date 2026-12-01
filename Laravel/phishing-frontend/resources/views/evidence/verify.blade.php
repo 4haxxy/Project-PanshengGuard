@@ -10,7 +10,7 @@
 @php
     $local = fn ($dt) => $dt ? $dt->copy()->setTimezone($tz)->format('d M Y, H:i:s') . ' (UTC' . $dt->copy()->setTimezone($tz)->format('P') . ')' : '—';
     $probScore = round(((float) $scan->probability) * 100) / 10;
-    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension'];
+    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension', 'eml' => 'Original email file (.eml) uploaded to PanshengGuard'];
 
     if ($printed === 'match' && $verification['intact']) {
         [$state, $icon, $title, $text] = ['is-ok', 'shield-check', 'Verified: this printed report matches the sealed record',
@@ -93,12 +93,21 @@
                 <section class="settings-section">
                     <div class="aside">
                         <h2>Check your copy</h2>
-                        <p>Paste the original email to confirm it is the one that was analysed. The hash is computed in your browser; the text is not sent anywhere.</p>
+                        @if ($scan->evidence_source === 'eml')
+                            <p>Choose the original email file (.eml) to confirm it is the one that was analysed. The hash is computed in your browser; the file is not sent anywhere.</p>
+                        @else
+                            <p>Paste the original email to confirm it is the one that was analysed. The hash is computed in your browser; the text is not sent anywhere.</p>
+                        @endif
                     </div>
                     <div class="body">
                         <form class="ev-check" data-evidence-check data-no-busy data-expected="{{ $scan->evidence_sha256 }}">
-                            <label for="evidenceText" class="sr-only">Original email text</label>
-                            <textarea id="evidenceText" rows="7" placeholder="Paste the original email here…"></textarea>
+                            @if ($scan->evidence_source === 'eml')
+                                <label for="evidenceFile">Original email file</label>
+                                <input type="file" id="evidenceFile" accept=".eml,message/rfc822">
+                            @else
+                                <label for="evidenceText" class="sr-only">Original email text</label>
+                                <textarea id="evidenceText" rows="7" placeholder="Paste the original email here…"></textarea>
+                            @endif
                             <div class="ev-check-row">
                                 <button type="submit" class="btn btn-secondary">
                                     <x-icon name="file-search" />
@@ -120,5 +129,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/verify.js') }}?v=1" defer></script>
+    <script src="{{ asset('js/verify.js') }}?v=2" defer></script>
 @endpush
