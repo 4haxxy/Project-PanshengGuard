@@ -37,6 +37,7 @@
                 'animate'        => false,
                 'scannedAt'      => $scan->created_at->format('d M Y, g:i A'),
                 'context'        => 'history',
+                'intel'          => $intel ?? null,
             ])
 
             <section class="settings-section ev-wide" id="evidence" style="margin-top: 64px;">

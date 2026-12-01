@@ -1860,6 +1860,54 @@ mark.hl:hover::after { opacity: 1; transform: none; }
 .intel-summary .k { color: var(--text-3); font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; }
 .intel-summary .v { margin-top: 4px; font-family: var(--font-display); font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; }
 
+/* Seen before on PanshengGuard, and the brands an email uses */
+.intel-cards { display: grid; gap: var(--s-3); margin-bottom: var(--s-8); }
+.intel-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.intel-card > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--accent); }
+.intel-card.is-bad { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); background: var(--danger-soft); }
+.intel-card.is-bad > svg { color: var(--danger); }
+.intel-card.is-quiet > svg { color: var(--text-3); }
+.intel-card-k {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.intel-card p { margin: 4px 0 0; color: var(--text-2); font-size: 0.92rem; line-height: 1.55; }
+.intel-card p b { color: var(--text); }
+.intel-card code { padding: 1px 5px; border-radius: 4px; background: var(--bg-muted); color: var(--text); font-family: var(--font-mono); font-size: 0.82rem; overflow-wrap: anywhere; }
+.intel-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.intel-links-head {
+  margin-bottom: var(--s-4);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.intel-note { margin: var(--s-4) 0 0; color: var(--text-3); font-size: 0.84rem; }
+
 /* Model details */
 .kv {
   display: grid;

@@ -41,7 +41,7 @@ class ThreatIntel
 
     private const COLUMNS = [
         'id', 'user_id', 'session_id', 'label', 'probability', 'email_snippet',
-        'clean_tokens', 'url_results', 'signals', 'evidence_source', 'created_at',
+        'clean_tokens', 'url_results', 'signals', 'evidence_source', 'link_hosts', 'created_at',
     ];
 
     private ?array $result = null;
@@ -91,6 +91,80 @@ class ThreatIntel
     public function brandsFor(Scan $scan): array
     {
         return $this->detector->detect($this->text($scan), $this->hosts($scan));
+    }
+
+    /**
+     * What a scan's own report shows: how often PanshengGuard has seen this
+     * email, the brands it names, and each domain it links to with what is
+     * known about it, whether or not VirusTotal was asked.
+     *
+     * Only counts come from other people's scans, never who reported them or
+     * what their emails said.
+     *
+     * @return array{campaign: ?array, brands: list<array>, links: list<array>,
+     *     has_links: bool, vt_checked: bool, channel: ?string}
+     */
+    public function forScan(Scan $scan): array
+    {
+        $campaign = $this->campaignFor($scan);
+        $brands = $this->brandsFor($scan);
+
+        $lookalikeOf = [];
+        foreach ($brands as $name => $info) {
+            foreach ($info['lookalikes'] as $host) {
+                $lookalikeOf[$host] = $name;
+            }
+        }
+
+        $virusTotal = [];
+        foreach ($scan->url_results ?? [] as $result) {
+            $host = BrandDetector::normaliseHost(parse_url((string) ($result['url'] ?? ''), PHP_URL_HOST));
+            if ($host !== '' && !isset($virusTotal[$host])) {
+                $virusTotal[$host] = $result;
+            }
+        }
+
+        // Scans from before the domains were recorded fall back to the links
+        // in the excerpt and the VirusTotal results; whether those are
+        // trusted was not stored, so it stays unknown.
+        $entries = $scan->link_hosts
+            ?? array_map(fn ($host) => ['host' => $host, 'trusted' => null], $this->hosts($scan));
+
+        $links = [];
+        foreach ($entries as $entry) {
+            $host = BrandDetector::normaliseHost($entry['host'] ?? '');
+            if ($host === '' || isset($links[$host])) {
+                continue;
+            }
+            $links[$host] = [
+                'host' => $host,
+                'trusted' => isset($entry['trusted']) ? (bool) $entry['trusted'] : null,
+                'lookalike_of' => $lookalikeOf[$host] ?? null,
+                'virustotal' => $virusTotal[$host] ?? null,
+            ];
+        }
+
+        return [
+            'campaign' => $campaign ? [
+                'key' => $campaign['key'],
+                'reports' => $campaign['reports'],
+                'reporters' => $campaign['reporters'],
+                'phishing' => $campaign['phishing'],
+                'legitimate' => $campaign['legitimate'],
+                'first_seen' => $campaign['first_seen'],
+                'active' => $campaign['active'],
+            ] : null,
+            'brands' => array_map(fn ($name, $info) => [
+                'name' => $name,
+                'category' => $info['category'],
+                'lookalikes' => $info['lookalikes'],
+                'official' => $this->detector->officialDomain($name),
+            ], array_keys($brands), $brands),
+            'links' => array_values($links),
+            'has_links' => $scan->link_trusted !== null || $links !== [],
+            'vt_checked' => !empty($scan->url_results),
+            'channel' => $scan->evidence_source,
+        ];
     }
 
     // ------------------------------------------------------------------
@@ -369,17 +443,25 @@ class ThreatIntel
         return mb_strtolower($scan->email_snippet . "\n" . $scan->clean_tokens);
     }
 
-    /** Hosts of the links in the excerpt and in the VirusTotal results. */
+    /**
+     * Hosts the scan links to: every linked domain the API recorded (newer
+     * scans), plus links in the excerpt and in the VirusTotal results.
+     */
     private function hosts(Scan $scan): array
     {
+        $hosts = array_column($scan->link_hosts ?? [], 'host');
+
         preg_match_all('~https?://([^/\s\'"<>()\[\]]+)~i', (string) $scan->email_snippet, $m);
-        $hosts = $m[1];
+        foreach ($m[1] as $authority) {
+            // Drop any "user:password@" in front of the host.
+            $hosts[] = substr((string) strrchr('@' . $authority, '@'), 1);
+        }
 
         foreach ($scan->url_results ?? [] as $result) {
             $hosts[] = (string) parse_url((string) ($result['url'] ?? ''), PHP_URL_HOST);
         }
 
-        return $hosts;
+        return array_values(array_unique(array_filter(array_map([BrandDetector::class, 'normaliseHost'], $hosts))));
     }
 
     private function flaggedHosts(Collection $members): array

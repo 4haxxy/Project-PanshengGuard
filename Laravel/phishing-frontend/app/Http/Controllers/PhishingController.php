@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\PhishingAnalyzer;
+use App\Services\ThreatIntel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -17,7 +18,7 @@ class PhishingController extends Controller
         return view('phishing.index');
     }
 
-    public function analyze(Request $request)
+    public function analyze(Request $request, ThreatIntel $threats)
     {
         $request->validate([
             'email_text' => 'required|string|max:50000',
@@ -58,6 +59,7 @@ class PhishingController extends Controller
         return view('phishing.result', [
             'result' => $outcome['result'],
             'scan' => $outcome['scan'],
+            'intel' => $threats->forScan($outcome['scan']),
         ]);
     }
 

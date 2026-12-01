@@ -112,6 +112,9 @@ class PhishingAnalyzer
             'signals' => $result['signals'] ?? [],
             'link_trusted' => $result['link_trusted'] ?? null,
             'clean_tokens' => $result['clean_tokens'] ?? null,
+            // Domains only, as the API sends them. Null from an API that
+            // predates the field, so older scans and newer ones differ.
+            'link_hosts' => self::linkHosts($result['links'] ?? null),
 
             'evidence_sha256' => $evidence['sha256'],
             'evidence_bytes' => $evidence['bytes'],
@@ -124,5 +127,27 @@ class PhishingAnalyzer
             'result' => $result,
             'scan' => $scan,
         ];
+    }
+
+    /**
+     * The API's list of linked hosts, kept to plain lower-case host names.
+     *
+     * @return list<array{host: string, trusted: bool}>|null
+     */
+    private static function linkHosts(mixed $links): ?array
+    {
+        if (!is_array($links)) {
+            return null;
+        }
+
+        $hosts = [];
+        foreach ($links as $link) {
+            $host = strtolower(trim((string) ($link['host'] ?? '')));
+            if ($host !== '' && preg_match('/^[a-z0-9.\-]+$/', $host) && !isset($hosts[$host])) {
+                $hosts[$host] = ['host' => $host, 'trusted' => (bool) ($link['trusted'] ?? false)];
+            }
+        }
+
+        return array_slice(array_values($hosts), 0, 10);
     }
 }

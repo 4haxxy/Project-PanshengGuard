@@ -30,6 +30,8 @@
       $evidenceReportUrl ?string POST target for the evidence report PDF, owner only
       $scannedAt       ?string timestamp line for stored reports
       $context         string  'result' | 'history'
+      $intel           ?array  App\Services\ThreatIntel::forScan(): seen-before
+                               counts, brands named, and each linked domain
 --}}
 
 @php
@@ -38,6 +40,7 @@
     $animate        = $animate ?? false;
     $savedReportUrl = $savedReportUrl ?? null;
     $evidenceReportUrl = $evidenceReportUrl ?? null;
+    $intel          = $intel ?? null;
     $scannedAt      = $scannedAt ?? null;
     $context        = $context ?? 'result';
 
@@ -373,17 +376,109 @@
     @endif
 
     {{-- Threat intelligence --}}
+    @php
+        $intelDay = fn ($dt) => $dt ? $dt->copy()->setTimezone(config('app.display_timezone', 'UTC'))->format('d M Y') : '';
+    @endphp
     <section class="report-section reveal">
         <div class="report-aside">
             <div class="eyebrow">{{ (!empty($tips) || !empty($checklist)) ? '04' : '03' }} &middot; Intelligence</div>
             <h2>Threat intelligence</h2>
-            <p>Link reputation from VirusTotal&rsquo;s scanning engines.</p>
+            <p>Whether PanshengGuard has seen this email before, the brands it uses, and every domain it links to.</p>
         </div>
         <div class="report-content">
-            @if (empty($urlResults))
+            @if ($intel)
+                <div class="intel-cards">
+                    @php $seen = $intel['campaign']; @endphp
+                    <div class="intel-card {{ $seen ? ($seen['phishing'] > 0 ? 'is-bad' : '') : 'is-quiet' }}">
+                        <x-icon name="radar" />
+                        <div>
+                            <div class="intel-card-k">Seen on PanshengGuard</div>
+                            @if ($seen)
+                                <p>
+                                    <b>Reported {{ $seen['reports'] }} times</b>
+                                    by {{ $seen['reporters'] === 1 ? 'one person' : $seen['reporters'] . ' different people' }}
+                                    since {{ $intelDay($seen['first_seen']) }}.
+                                    {{ $seen['phishing'] }} of those {{ $seen['phishing'] === 1 ? 'report was' : 'reports were' }} classified phishing.
+                                    @if ($seen['active'])
+                                        <span class="intel-tag">Active campaign</span>
+                                    @endif
+                                </p>
+                            @else
+                                <p>No one else has reported an email like this yet.</p>
+                            @endif
+                        </div>
+                    </div>
+
+                    @foreach ($intel['brands'] as $brand)
+                        <div class="intel-card {{ $brand['lookalikes'] ? 'is-bad' : '' }}">
+                            <x-icon :name="$brand['lookalikes'] ? 'shield-x' : 'flag'" />
+                            <div>
+                                <div class="intel-card-k">Uses the name {{ $brand['name'] }}</div>
+                                @if ($brand['lookalikes'])
+                                    <p>
+                                        It links to <code>{{ implode(', ', $brand['lookalikes']) }}</code>, which imitates {{ $brand['name'] }}
+                                        but is not its real domain{!! $brand['official'] ? ' (<code>' . e($brand['official']) . '</code>)' : '' !!}.
+                                    </p>
+                                @else
+                                    <p>
+                                        If you need to act on it, open {{ $brand['name'] }}&rsquo;s official app, or type
+                                        {!! $brand['official'] ? '<code>' . e($brand['official']) . '</code>' : 'its address' !!} yourself, instead of using a link in the email.
+                                    </p>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="intel-links-head">Links in this email</div>
+            @endif
+
+            @if ($intel && !$intel['has_links'])
+                <div class="empty-line">
+                    <x-icon name="check-circle" />
+                    This email contains no links.
+                </div>
+            @elseif ($intel && $intel['links'])
+                @if (!empty($urlResults))
+                    <div class="intel-summary">
+                        <div><div class="k">Links checked</div><div class="v">{{ $linksChecked }}</div></div>
+                        <div><div class="k">Flagged</div><div class="v" style="color: {{ $linksFlagged > 0 ? 'var(--risk-vhigh)' : 'inherit' }}">{{ $linksFlagged }}</div></div>
+                        <div><div class="k">Clean</div><div class="v">{{ $linksClean }}</div></div>
+                    </div>
+                @endif
+
+                @foreach ($intel['links'] as $link)
+                    @php
+                        $vt = $link['virustotal'];
+                        [$statusIcon, $statusClass, $statusLabel, $statusDetail] = match (true) {
+                            ($vt['status'] ?? null) === 'malicious'  => ['shield-x', 'intel-malicious', 'Malicious', "{$vt['malicious']}/{$vt['total']} VirusTotal engines"],
+                            ($vt['status'] ?? null) === 'suspicious' => ['alert-triangle', 'intel-suspicious', 'Suspicious', "{$vt['suspicious']}/{$vt['total']} VirusTotal engines"],
+                            $link['lookalike_of'] !== null           => ['shield-x', 'intel-malicious', 'Lookalike', 'Imitates ' . $link['lookalike_of']],
+                            ($vt['status'] ?? null) === 'clean'      => ['check-circle', 'intel-clean', 'Clean', "0/{$vt['total']} VirusTotal engines"],
+                            $link['trusted'] === true                => ['check-circle', 'intel-clean', 'Known', 'On the trusted list'],
+                            $link['trusted'] === false               => ['help-circle', 'intel-error', 'Unknown', $vt ? 'VirusTotal could not check it' : 'Not on the trusted list'],
+                            default                                  => ['help-circle', 'intel-error', 'Unchecked', $vt ? 'VirusTotal could not check it' : 'Not checked'],
+                        };
+                    @endphp
+                    <div class="intel-row">
+                        <span class="intel-status {{ $statusClass }}"><x-icon :name="$statusIcon" /> {{ $statusLabel }}</span>
+                        <span class="intel-url" title="{{ $link['host'] }}">{{ $link['host'] }}</span>
+                        <span class="intel-engines">{{ $statusDetail }}</span>
+                    </div>
+                @endforeach
+
+                @if (!$intel['vt_checked'])
+                    <p class="intel-note">
+                        These domains were not checked with VirusTotal:
+                        {{ $intel['channel'] === 'extension'
+                            ? 'the Gmail extension skips it to stay within the free limit of four checks a minute.'
+                            : 'link checking was off for this analysis.' }}
+                    </p>
+                @endif
+            @elseif (empty($urlResults))
                 <div class="empty-line neutral">
                     <x-icon name="globe" />
-                    No URLs were found, or link scanning was turned off for this analysis.
+                    {{ $linkTrusted === null ? 'This email contains no links.' : 'Links were found but not checked with VirusTotal for this analysis.' }}
                 </div>
             @else
                 <div class="intel-summary">

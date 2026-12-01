@@ -29,6 +29,7 @@ class Scan extends Model
         'evidence_sha256',
         'evidence_bytes',
         'evidence_source',
+        'link_hosts',
     ];
 
     // verify_token, seal_sha256 and sealed_at are deliberately not fillable:
@@ -40,6 +41,7 @@ class Scan extends Model
         'tips' => 'array',
         'checklist' => 'array',
         'signals' => 'array',
+        'link_hosts' => 'array',
         'link_trusted' => 'boolean',
         'probability' => 'float',
         'sophistication_score' => 'float',

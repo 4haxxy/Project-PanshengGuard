@@ -269,6 +269,25 @@ class EvidenceLedger
 
     public function computeSeal(Scan $scan): string
     {
+        $findings = [
+            'label' => $scan->label,
+            // %F, not %f: %f follows the locale and could print a comma.
+            'probability' => sprintf('%.6F', $scan->probability),
+            'sophistication' => sprintf('%.4F', $scan->sophistication_score),
+            'risk' => $scan->risk,
+            'techniques' => $scan->techniques ?? [],
+            'signals' => $scan->signals ?? [],
+            'link_trusted' => $scan->link_trusted,
+            'url_results' => $scan->url_results ?? [],
+        ];
+
+        // Scans from before the linked domains were recorded have no list.
+        // Leaving the key out for them keeps their existing seals valid,
+        // while a newer scan's list is sealed like the rest of its findings.
+        if ($scan->link_hosts !== null) {
+            $findings['link_hosts'] = $scan->link_hosts;
+        }
+
         // The owner's id is left out on purpose: deleting the account sets it
         // to null, and that must not make an untouched record look tampered.
         return hash('sha256', self::canonicalJson([
@@ -282,17 +301,7 @@ class EvidenceLedger
                 'source' => $scan->evidence_source,
                 'excerpt' => $scan->email_snippet,
             ],
-            'findings' => [
-                'label' => $scan->label,
-                // %F, not %f: %f follows the locale and could print a comma.
-                'probability' => sprintf('%.6F', $scan->probability),
-                'sophistication' => sprintf('%.4F', $scan->sophistication_score),
-                'risk' => $scan->risk,
-                'techniques' => $scan->techniques ?? [],
-                'signals' => $scan->signals ?? [],
-                'link_trusted' => $scan->link_trusted,
-                'url_results' => $scan->url_results ?? [],
-            ],
+            'findings' => $findings,
         ]));
     }
 

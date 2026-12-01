@@ -529,6 +529,25 @@ class Tip(BaseModel):
     advice: str
 
 
+class LinkInfo(BaseModel):
+    host: str       # the link's host only: no path, query or credentials
+    trusted: bool   # a known-good domain or one of its subdomains
+
+
+MAX_LINK_HOSTS = 10
+
+
+def link_hosts(text: str) -> list[dict]:
+    """
+    Each distinct host the mail links to, in order, with whether it is trusted.
+
+    Only the host leaves this service. The path and query can carry a one-time
+    token (a password reset, a magic login), and the website stores this list.
+    """
+    hosts = dict.fromkeys(h for h in (host_of(link) for link in extract_links(text)) if h)
+    return [{"host": h, "trusted": _is_trusted_host(h)} for h in list(hosts)[:MAX_LINK_HOSTS]]
+
+
 class AnalyzeResponse(BaseModel):
     label: str
     is_phishing: bool
@@ -543,6 +562,7 @@ class AnalyzeResponse(BaseModel):
     link_trusted: bool | None   # do all the links go to known-good domains? None: no links
     trust_score: float | None   # 0.9 if yes, 0.3 if not (reported, not a model input)
     signals: list[str]          # human-readable red flags that fired on this mail
+    links: list[LinkInfo]       # hosts the mail links to, checked with VirusTotal or not
 
 
 # -------------------------------------------------
@@ -703,4 +723,6 @@ def analyze(payload: AnalyzeRequest, request: Request):
         link_trusted=None if score_trust is None else score_trust >= 0.9,
         trust_score=score_trust,
         signals=[SIGNAL_TEXT[k] for k in SIGNAL_TEXT if feats.get(k, 0.0) >= 1.0],
+        # mail_text for the same reason as trust_score: the href of an <a> tag.
+        links=link_hosts(mail_text),
     )

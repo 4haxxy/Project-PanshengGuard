@@ -70,6 +70,12 @@ class BrandDetector
         return array_map(fn ($brand) => $brand['category'], $this->brands);
     }
 
+    /** The brand's main real domain, to show next to a lookalike. */
+    public function officialDomain(string $brand): ?string
+    {
+        return $this->brands[$brand]['domains'][0] ?? null;
+    }
+
     /** Lower case, no "www.", no port. Empty string when it is not a host. */
     public static function normaliseHost(?string $host): string
     {
