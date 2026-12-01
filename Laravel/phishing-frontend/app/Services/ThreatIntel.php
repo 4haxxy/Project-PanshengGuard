@@ -130,8 +130,15 @@ class ThreatIntel
         $entries = $scan->link_hosts
             ?? array_map(fn ($host) => ['host' => $host, 'trusted' => null], $this->hosts($scan));
 
-        // Hosts that came out of QR codes in an uploaded .eml file's pictures.
+        // Hosts that came out of QR codes in an uploaded .eml file's pictures,
+        // and out of its PDF attachments (host => file name).
         $qrHosts = array_filter(array_column($scan->eml_report['qr_codes'] ?? [], 'host'));
+        $pdfHosts = [];
+        foreach ($scan->eml_report['attachments'] ?? [] as $attachment) {
+            foreach ($attachment['pdf_links'] ?? [] as $host) {
+                $pdfHosts[$host] ??= $attachment['filename'];
+            }
+        }
 
         $links = [];
         foreach ($entries as $entry) {
@@ -145,6 +152,7 @@ class ThreatIntel
                 'lookalike_of' => $lookalikeOf[$host] ?? null,
                 'virustotal' => $virusTotal[$host] ?? null,
                 'via_qr' => in_array($host, $qrHosts, true),
+                'via_pdf' => $pdfHosts[$host] ?? null,
             ];
         }
 

@@ -40,7 +40,7 @@ class EmlUploadTest extends TestCase
             'link_trusted' => false,
             'trust_score' => 0.3,
             'signals' => [],
-            'links' => [['host' => 'poslaju-redelivery.xyz', 'trusted' => false]],
+            'links' => [['host' => 'poslaju-redelivery.xyz', 'trusted' => false], ['host' => 'maybank2u-payment.com', 'trusted' => false]],
             'analysed_text' => "Parcel on hold\n\nSee image.",
             'eml' => [
                 'subject' => 'Parcel on hold',
@@ -64,6 +64,13 @@ class EmlUploadTest extends TestCase
                         'sha256' => str_repeat('b', 64), 'inline' => false, 'is_image' => false,
                         'flags' => [['code' => 'double_extension', 'text' => 'Double extension: it looks like a .pdf file but is really .exe.', 'severity' => 'high']],
                         'virustotal' => ['status' => 'unknown', 'malicious' => 0, 'suspicious' => 0, 'total' => 0],
+                    ],
+                    [
+                        'filename' => 'Statement.pdf', 'content_type' => 'application/pdf', 'size' => 1400,
+                        'sha256' => str_repeat('c', 64), 'inline' => false, 'is_image' => false,
+                        'flags' => [['code' => 'pdf_javascript', 'text' => 'The PDF contains JavaScript, which can run as soon as it is opened.', 'severity' => 'high']],
+                        'virustotal' => ['status' => 'unknown', 'malicious' => 0, 'suspicious' => 0, 'total' => 0],
+                        'pdf_links' => ['maybank2u-payment.com', 'not a host!'],
                     ],
                 ],
                 'images' => 1,
@@ -106,6 +113,8 @@ class EmlUploadTest extends TestCase
         $this->assertSame('poslaju-delivery.top', $report['from_domain']);
         $this->assertSame('Invoice.pdf.exe', $report['attachments'][1]['filename']);
         $this->assertSame(str_repeat('b', 64), $report['attachments'][1]['sha256']);
+        // Hosts only, and anything that is not a host name is dropped.
+        $this->assertSame(['maybank2u-payment.com'], $report['attachments'][2]['pdf_links']);
 
         $this->assertTrue(app(EvidenceLedger::class)->verify($scan)['intact']);
         DB::table('scans')->where('id', $scan->id)->update(['eml_report' => json_encode(['attachments' => []])]);
@@ -116,7 +125,12 @@ class EmlUploadTest extends TestCase
     {
         $this->upload(User::factory()->create())
             ->assertOk()
-            ->assertSee('The words look harmless, but the email file shows')
+            ->assertSee('The words look harmless, but PanshengGuard found')
+            // Links inside a PDF attachment: listed with the file, judged with the other links.
+            ->assertSee('Links inside the PDF')
+            ->assertSee('Inside Statement.pdf')
+            ->assertSee('Imitates Maybank')
+            ->assertSee('The PDF contains JavaScript')
             ->assertSee('Sender, attachments and pictures')
             ->assertSee('Invoice.pdf.exe')
             ->assertSee('Double extension')

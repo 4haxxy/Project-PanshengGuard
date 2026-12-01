@@ -255,6 +255,8 @@ class PhishingAnalyzer
                 'is_image' => (bool) ($a['is_image'] ?? false),
                 'flags' => array_map($finding, array_slice(array_filter((array) ($a['flags'] ?? []), 'is_array'), 0, 10)),
                 'virustotal' => $virusTotal($a['virustotal'] ?? null),
+                // Domains linked from inside a PDF attachment, hosts only.
+                'pdf_links' => array_values(array_filter(array_map($domain, array_slice((array) ($a['pdf_links'] ?? []), 0, 15)))),
             ], array_slice(array_filter((array) ($eml['attachments'] ?? []), 'is_array'), 0, 25)),
             'images' => (int) ($eml['images'] ?? 0),
             'remote_images' => (int) ($eml['remote_images'] ?? 0),

@@ -1,0 +1,46 @@
+Authentication-Results: mx.google.com; dkim=pass header.i=@billing-notice.com;
+ spf=pass smtp.mailfrom=billing@billing-notice.com; dmarc=pass
+ header.from=billing-notice.com
+From: Maybank Billing <billing@billing-notice.com>
+To: customer@example.com
+Subject: Your December statement is ready
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============6765090987747849032=="
+
+--===============6765090987747849032==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Dear customer,
+
+Please find your December statement attached.
+
+Thank you for banking with us.
+Customer Service
+
+--===============6765090987747849032==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Statement-Dec2026.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PAovUHJvZHVjZXIgKHB5cGRmKQo+PgplbmRvYmoKMiAw
+IG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWyA0IDAgUiBdCj4+CmVuZG9iagoz
+IDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyAyIDAgUgo+PgplbmRvYmoKNCAwIG9iago8
+PAovVHlwZSAvUGFnZQovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA2IDAgUgo+Pgo+PgovTWVk
+aWFCb3ggWyAwLjAgMC4wIDYxMiA3OTIgXQovUGFyZW50IDIgMCBSCi9Bbm5vdHMgWyA1IDAgUiBd
+Ci9Db250ZW50cyA3IDAgUgo+PgplbmRvYmoKNSAwIG9iago8PAovVHlwZSAvQW5ub3QKL1N1YnR5
+cGUgL0xpbmsKL1JlY3QgWyA1MCA2MDAgMjUwIDYzMCBdCi9Cb3JkZXIgWyAwIDAgMCBdCi9BIDw8
+Ci9TIC9VUkkKL1R5cGUgL0FjdGlvbgovVVJJIChodHRwc1wwNzJcMDU3XDA1N21heWJhbmsydVww
+NTVwYXltZW50XDA1NmNvbVwwNTdwYXlcMDc3aW52XDA3NUlOVlwwNTUyMDI2XDA1NTEyXDA0NnRv
+a2VuXDA3NVNFQ1JFVCkKPj4KL1AgNCAwIFIKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL1R5cGUgL0Zv
+bnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago3IDAgb2Jq
+Cjw8Ci9MZW5ndGggMTA5Cj4+CnN0cmVhbQpCVCAvRjEgMTIgVGYgNTAgNzAwIFRkIChJbnZvaWNl
+IElOVi0yMDI2LTEyLiBQYXkgYXQgaHR0cHM6Ly93d3cuZHVpdG5vdy1wYXltZW50LnRvcC9wYXkg
+YmVmb3JlIEZyaWRheS4pIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDgKMDAwMDAwMDAw
+MCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNTQgMDAwMDAgbiAKMDAwMDAw
+MDExMyAwMDAwMCBuIAowMDAwMDAwMTYyIDAwMDAwIG4gCjAwMDAwMDAzMTIgMDAwMDAgbiAKMDAw
+MDAwMDU1MCAwMDAwMCBuIAowMDAwMDAwNjIwIDAwMDAwIG4gCnRyYWlsZXIKPDwKL1NpemUgOAov
+Um9vdCAzIDAgUgovSW5mbyAxIDAgUgo+PgpzdGFydHhyZWYKNzgwCiUlRU9GCg==
+
+--===============6765090987747849032==--

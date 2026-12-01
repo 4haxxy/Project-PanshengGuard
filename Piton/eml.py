@@ -6,13 +6,16 @@ carries what the text model cannot judge:
 
   - who really sent it: the receiving server's SPF, DKIM and DMARC results,
     and addresses that do not agree with each other;
-  - what is attached: names, types, sizes and SHA-256 fingerprints;
+  - what is attached: names, types, sizes and SHA-256 fingerprints, and
+    inside PDF attachments, their links and any JavaScript, launch actions
+    or hidden files;
   - what its pictures say: QR codes, and emails that are mostly pictures so
     that text filters have nothing to read.
 
 Nothing here opens, runs or renders an attachment. Files are hashed and their
-names and first bytes inspected; pictures are decoded to pixels only to look
-for QR codes. Remote images are counted, never fetched.
+names and first bytes inspected; PDFs are parsed for their structure, never
+displayed; pictures are decoded to pixels only to look for QR codes. Remote
+images are counted, never fetched.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ import hashlib
 import html as html_lib
 import io
 import re
+import time
 import zipfile
 from email import policy
 from email.message import EmailMessage
@@ -34,6 +38,11 @@ try:  # QR decoding is optional: without OpenCV the rest still works.
 except ImportError:  # pragma: no cover
     cv2 = None
 
+try:  # So is reading inside PDF attachments.
+    from pypdf import PdfReader
+except ImportError:  # pragma: no cover
+    PdfReader = None
+
 
 MAX_EML_BYTES = 10 * 1024 * 1024
 MAX_ATTACHMENTS = 25
@@ -41,6 +50,10 @@ MAX_IMAGES_DECODED = 15
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_TEXT_CHARS = 45_000          # stays under the API's 50,000-character limit
 IMAGE_HEAVY_WORDS = 15           # fewer readable words than this, plus pictures
+PDF_MAX_PAGES = 30               # pages whose link annotations are read
+PDF_TEXT_PAGES = 10              # pages whose text is searched for written-out links
+PDF_BUDGET = 4.0                 # seconds for one PDF, however it is built
+PDF_MAX_LINKS = 15
 
 DANGEROUS = {
     "exe", "scr", "com", "pif", "bat", "cmd", "msi", "msp", "js", "jse", "vbs", "vbe",
@@ -224,6 +237,121 @@ def _attachment_flags(name: str, data: bytes) -> list[dict]:
 
 
 # ----------------------------------------------------------------------
+# PDF attachments
+# ----------------------------------------------------------------------
+
+# Names that make a PDF do something when it is opened, as malware analysts'
+# pdfid tool counts them. Searched in the raw bytes, so they are found even
+# where pypdf cannot parse the file.
+_PDF_ACTIVE = [
+    (re.compile(rb"/JavaScript(?![A-Za-z])|/JS(?![A-Za-z])"), "pdf_javascript",
+     "The PDF contains JavaScript, which can run as soon as it is opened.", "high"),
+    (re.compile(rb"/Launch(?![A-Za-z])"), "pdf_launch",
+     "The PDF can start other programs when it is opened (a Launch action).", "high"),
+    (re.compile(rb"/EmbeddedFiles?(?![A-Za-z])"), "pdf_embedded",
+     "The PDF carries other files hidden inside it.", "medium"),
+]
+
+
+def _inspect_pdf(data: bytes) -> tuple[list[dict], list[str]]:
+    """
+    Warning signs and links inside a PDF attachment, without opening it.
+
+    The PDF is parsed, never rendered or run: pypdf reads its structure, the
+    link annotations a reader would make clickable, and the text of the first
+    pages for links written out in full. Work stops after PDF_BUDGET seconds,
+    so a PDF built to be slow to parse cannot hold up the analysis.
+    """
+    flags: list[dict] = []
+    seen_codes: set[str] = set()
+
+    def flag(code: str) -> None:
+        if code not in seen_codes:
+            _, _, text, severity = next(p for p in _PDF_ACTIVE if p[1] == code)
+            flags.append(_finding(code, text, severity))
+            seen_codes.add(code)
+
+    # Stream contents are left out of the raw search: compressed bytes contain
+    # "/JS" by chance often enough to raise false alarms.
+    outside_streams = re.sub(rb"stream\r?\n.*?endstream", b"", data, flags=re.S)
+    for pattern, code, _text, _severity in _PDF_ACTIVE:
+        if pattern.search(outside_streams):
+            flag(code)
+
+    urls: list[str] = []
+    if PdfReader is None:
+        return flags, urls
+
+    started = time.monotonic()
+    try:
+        reader = PdfReader(io.BytesIO(data), strict=False)
+        if reader.is_encrypted:
+            try:
+                opened = reader.decrypt("")
+            except Exception:
+                opened = 0
+            if not opened:
+                flags.append(_finding("pdf_encrypted", "Password-protected PDF: what is inside cannot be checked.", "medium"))
+                return flags, urls
+
+        # The same signs found through the structure, which also covers
+        # objects stored compressed where the raw search cannot see them.
+        root = reader.trailer.get("/Root")
+        root = root.get_object() if root is not None else {}
+        names = root.get("/Names")
+        names = names.get_object() if names is not None else {}
+        if "/JavaScript" in names:
+            flag("pdf_javascript")
+        if "/EmbeddedFiles" in names:
+            flag("pdf_embedded")
+        opening = root.get("/OpenAction")
+        opening = opening.get_object() if opening is not None else None
+        if hasattr(opening, "get"):
+            if str(opening.get("/S", "")) == "/JavaScript":
+                flag("pdf_javascript")
+            elif str(opening.get("/S", "")) == "/Launch":
+                flag("pdf_launch")
+
+        for number, page in enumerate(reader.pages):
+            if number >= PDF_MAX_PAGES or time.monotonic() - started > PDF_BUDGET:
+                break
+
+            annotations = page.get("/Annots")
+            annotations = annotations.get_object() if annotations is not None else []
+            for annotation in annotations or []:
+                annotation = annotation.get_object()
+                action = annotation.get("/A")
+                action = action.get_object() if action is not None else None
+                if not action:
+                    continue
+                kind = str(action.get("/S", ""))
+                if kind == "/URI" and action.get("/URI"):
+                    urls.append(str(action.get("/URI")).strip())
+                elif kind == "/Launch":
+                    flag("pdf_launch")
+                elif kind == "/JavaScript":
+                    flag("pdf_javascript")
+
+            if number < PDF_TEXT_PAGES:
+                try:
+                    text = page.extract_text() or ""
+                except Exception:
+                    text = ""
+                urls.extend(_URL_RE.findall(text))
+    except Exception:
+        # A PDF pypdf cannot read is reported by what the raw bytes showed.
+        pass
+
+    urls = [u for u in dict.fromkeys(u.rstrip(".,;)") for u in urls) if u.lower().startswith(("http://", "https://"))]
+    return flags, urls[:PDF_MAX_LINKS]
+
+
+def _host(url: str) -> str | None:
+    host = re.sub(r"^https?://", "", url, flags=re.I).split("/")[0].split("?")[0].split("#")[0].split("@")[-1].split(":")[0].lower()
+    return host.removeprefix("www.") or None
+
+
+# ----------------------------------------------------------------------
 # Body and pictures
 # ----------------------------------------------------------------------
 
@@ -302,6 +430,7 @@ def parse(raw: bytes) -> dict:
     plain, markup = [], []
     attachments: list[dict] = []
     qr_codes: list[dict] = []
+    pdf_urls: list[str] = []
     images = decoded = 0
 
     for part in msg.walk():
@@ -339,6 +468,13 @@ def parse(raw: bytes) -> dict:
         }
         attachments.append(entry)
 
+        if b"%PDF" in data[:1024]:
+            pdf_flags, links = _inspect_pdf(data)
+            entry["flags"].extend(pdf_flags)
+            # Stored as hosts only; the full links go to the checks below.
+            entry["pdf_links"] = list(dict.fromkeys(filter(None, (_host(u) for u in links))))
+            pdf_urls.extend(links)
+
         if is_image:
             images += 1
             if decoded < MAX_IMAGES_DECODED:
@@ -363,18 +499,16 @@ def parse(raw: bytes) -> dict:
     if any(q["kind"] == "payment" for q in qr_codes):
         findings.append(_finding("qr_payment", "A payment QR code (such as DuitNow) is in a picture. Pay only through your bank's app, never a QR code sent by email.", "medium"))
 
+    if any(a.get("pdf_links") for a in attachments):
+        findings.append(_finding("pdf_links", "A PDF attachment contains links. They are checked with the email's other links under Threat intelligence.", "info"))
+
     seen = set(_URL_RE.findall(text))
     extra_urls = [u for u in dict.fromkeys(_HREF_RE.findall(html_body)) if u not in seen]
     extra_urls += [q["url"] for q in qr_codes if q["url"] and q["url"] not in seen]
+    extra_urls += [u for u in pdf_urls if u not in seen]
 
     # Stored copy: QR links reduced to the host, never the full address.
-    stored_qr = []
-    for qr in qr_codes:
-        host = None
-        if qr["url"]:
-            host = re.sub(r"^https?://", "", qr["url"], flags=re.I).split("/")[0].split("?")[0].split("@")[-1].split(":")[0].lower()
-            host = host.removeprefix("www.") or None
-        stored_qr.append({"source": qr["source"], "kind": qr["kind"], "host": host})
+    stored_qr = [{"source": q["source"], "kind": q["kind"], "host": _host(q["url"]) if q["url"] else None} for q in qr_codes]
 
     if not text:
         names = ", ".join(a["filename"] for a in attachments[:5])
@@ -384,8 +518,9 @@ def parse(raw: bytes) -> dict:
         "text": text,
         "sender": header["from_address"],
         "extra_urls": list(dict.fromkeys(extra_urls))[:20],
-        # Checked with VirusTotal first: the links a reader never sees as text.
-        "priority_urls": list(dict.fromkeys([q["url"] for q in qr_codes if q["url"]] + extra_urls))[:20],
+        # Checked with VirusTotal first: the links a reader never sees as text,
+        # QR codes, then links inside PDF attachments, then HTML links.
+        "priority_urls": list(dict.fromkeys([q["url"] for q in qr_codes if q["url"]] + pdf_urls + extra_urls))[:20],
         "report": {
             **header,
             "attachments": attachments,

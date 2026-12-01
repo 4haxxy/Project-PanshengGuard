@@ -53,11 +53,11 @@
                 </ul>
                 <p style="margin-top: 16px;">
                     If you upload the original email as an <strong>.eml file</strong>, the file and its attachments
-                    are read in memory and not kept. Attachments are never opened or run, and pictures are only
-                    examined for QR codes. The analysis also stores the SHA-256 of the whole file; each
-                    attachment&rsquo;s name, type, size and SHA-256; the sender&rsquo;s name and domain (not the full
-                    address); the SPF, DKIM and DMARC results; the sending server&rsquo;s IP address; and the domains
-                    found in QR codes.
+                    are read in memory and not kept. Attachments are never run or displayed: PDFs are read only for
+                    their links and warning signs, and pictures only for QR codes. The analysis also stores the
+                    SHA-256 of the whole file; each attachment&rsquo;s name, type, size and SHA-256; the sender&rsquo;s
+                    name and domain (not the full address); the SPF, DKIM and DMARC results; the sending
+                    server&rsquo;s IP address; and the domains linked from QR codes and PDF attachments.
                 </p>
                 <p>
                     Analyses made without an account are stored with an anonymous session reference and no name or

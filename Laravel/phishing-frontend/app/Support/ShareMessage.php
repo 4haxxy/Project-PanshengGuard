@@ -39,7 +39,7 @@ class ShareMessage
      *
      * @param  array|null  $intel  ThreatIntel::forScan()
      * @param  array|null  $eml    the scan's eml_report
-     * @param  list<string>  $fileWarnings  serious findings from the .eml checks
+     * @param  list<string>  $fileWarnings  serious warning signs: the .eml checks and dangerous links
      */
     public static function facts(
         bool $isPhishing,

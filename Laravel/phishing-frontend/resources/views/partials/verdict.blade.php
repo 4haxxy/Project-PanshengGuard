@@ -291,36 +291,51 @@
             $emlSerious = array_values(array_unique($emlSerious));
         }
 
+        // Links that pose as a brand or that VirusTotal flags are serious
+        // whatever the words say, wherever the link was found: the text, a
+        // QR code or a PDF attachment.
+        $linkSerious = [];
+        foreach ($intel['links'] ?? [] as $link) {
+            $where = !empty($link['via_qr']) ? ' (in a QR code)' : (!empty($link['via_pdf']) ? ' (inside ' . $link['via_pdf'] . ')' : '');
+            if ($link['lookalike_of'] ?? null) {
+                $linkSerious[] = "A link{$where} goes to {$link['host']}, which imitates {$link['lookalike_of']}.";
+            } elseif (in_array($link['virustotal']['status'] ?? null, ['malicious', 'suspicious'], true)) {
+                $linkSerious[] = "A link{$where} goes to {$link['host']}, which VirusTotal flags as {$link['virustotal']['status']}.";
+            }
+        }
+        $serious = array_values(array_unique(array_merge($emlSerious, $linkSerious)));
+
         // The warning to share on WhatsApp, in Malay and English.
         $shareFacts = \App\Support\ShareMessage::facts(
             $isPhishing, (float) $probScore, $probSev, $emailText,
-            $detected->keys()->all(), $intel, $eml, $emlSerious, $urlResults,
+            $detected->keys()->all(), $intel, $eml, $serious, $urlResults,
         );
         $shareMs = \App\Support\ShareMessage::build($shareFacts, 'ms');
         $shareEn = \App\Support\ShareMessage::build($shareFacts, 'en');
         $shareWarning = $shareFacts['phishing'] || $shareFacts['suspicious'];
     @endphp
 
-    {{-- The text model reads words only. When the file itself shows danger
-         (an attachment, a failed sender check, a picture-only email), say so
-         above everything, especially when the words alone looked harmless. --}}
-    @if ($emlSerious)
+    {{-- The text model reads words only. When the links or the file show
+         danger (a lookalike domain, an attachment, a failed sender check, a
+         picture-only email), say so above everything, especially when the
+         words alone looked harmless. --}}
+    @if ($serious)
         <div class="eml-alert {{ $isPhishing ? '' : 'is-override' }}" role="alert">
             <x-icon name="shield-alert" />
             <div>
                 <strong>
                     @if ($isPhishing)
-                        The email file confirms it: {{ count($emlSerious) }} serious warning sign{{ count($emlSerious) === 1 ? '' : 's' }}.
+                        {{ count($serious) }} serious warning sign{{ count($serious) === 1 ? '' : 's' }} back this up.
                     @else
-                        The words look harmless, but the email file shows {{ count($emlSerious) }} serious warning sign{{ count($emlSerious) === 1 ? '' : 's' }}. Treat this email as dangerous.
+                        The words look harmless, but PanshengGuard found {{ count($serious) }} serious warning sign{{ count($serious) === 1 ? '' : 's' }}. Treat this email as dangerous.
                     @endif
                 </strong>
                 <ul>
-                    @foreach (array_slice($emlSerious, 0, 4) as $warning)
+                    @foreach (array_slice($serious, 0, 4) as $warning)
                         <li>{{ $warning }}</li>
                     @endforeach
                 </ul>
-                <a href="#email-file">See the email file checks</a>
+                <a href="{{ $emlSerious ? '#email-file' : '#threat-intel' }}">See the details</a>
             </div>
         </div>
     @endif
@@ -514,6 +529,15 @@
                         @foreach ($attachment['flags'] as $flag)
                             <div class="eml-att-flag is-{{ $flag['severity'] }}">{{ $flag['text'] }}</div>
                         @endforeach
+                        @if (!empty($attachment['pdf_links']))
+                            <div class="eml-att-links">
+                                Links inside the PDF:
+                                @foreach ($attachment['pdf_links'] as $host)
+                                    <code>{{ $host }}</code>
+                                @endforeach
+                                <span>Checked under Threat intelligence.</span>
+                            </div>
+                        @endif
                         @if ($attachment['sha256'])
                             <div class="eml-att-hash" title="SHA-256 fingerprint of the attachment">SHA-256 {{ $attachment['sha256'] }}</div>
                         @endif
@@ -555,7 +579,7 @@
     @php
         $intelDay = fn ($dt) => $dt ? $dt->copy()->setTimezone(config('app.display_timezone', 'UTC'))->format('d M Y') : '';
     @endphp
-    <section class="report-section reveal">
+    <section class="report-section reveal" id="threat-intel">
         <div class="report-aside">
             <div class="eyebrow">{{ $intelNo }} &middot; Intelligence</div>
             <h2>Threat intelligence</h2>
@@ -639,7 +663,7 @@
                     <div class="intel-row">
                         <span class="intel-status {{ $statusClass }}"><x-icon :name="$statusIcon" /> {{ $statusLabel }}</span>
                         <span class="intel-url" title="{{ $link['host'] }}">{{ $link['host'] }}</span>
-                        <span class="intel-engines">{{ !empty($link['via_qr']) ? 'From a QR code · ' : '' }}{{ $statusDetail }}</span>
+                        <span class="intel-engines">{{ !empty($link['via_qr']) ? 'From a QR code · ' : (!empty($link['via_pdf']) ? 'Inside ' . $link['via_pdf'] . ' · ' : '') }}{{ $statusDetail }}</span>
                     </div>
                 @endforeach
 

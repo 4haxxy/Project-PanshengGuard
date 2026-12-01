@@ -82,6 +82,19 @@ class ScanIntelTest extends TestCase
             ->assertSee('No one else has reported an email like this yet.');
     }
 
+    public function test_a_lookalike_link_raises_the_alarm_even_when_the_words_look_harmless(): void
+    {
+        $this->fakeApi(['label' => 'LEGITIMATE', 'is_phishing' => false, 'probability' => 0.12, 'techniques' => []]);
+
+        $this->analyse(User::factory()->create(), "Your statement is ready\nView it online.")
+            ->assertOk()
+            ->assertSee('The words look harmless, but PanshengGuard found 1 serious warning sign')
+            ->assertSee('maybannk2u-secure.com, which imitates Maybank')
+            // The share panel turns into a warning too.
+            ->assertSee('Warn your family and friends')
+            ->assertSee('AMARAN: Email ini mencurigakan');
+    }
+
     public function test_report_says_how_often_the_email_has_been_seen(): void
     {
         foreach (User::factory()->count(3)->create() as $other) {

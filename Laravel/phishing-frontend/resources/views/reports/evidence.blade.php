@@ -189,6 +189,9 @@
                         @empty
                             <span class="muted">No warning signs</span><br>
                         @endforelse
+                        @if (!empty($attachment['pdf_links']))
+                            Links inside: <span class="mono">{{ implode(', ', $attachment['pdf_links']) }}</span><br>
+                        @endif
                         @if ($attachment['virustotal'])
                             <span class="muted">VirusTotal: {{ $attachment['virustotal']['status'] === 'unknown' ? 'never seen' : $attachment['virustotal']['status'] }}{{ $attachment['virustotal']['total'] ? ' (' . $attachment['virustotal']['malicious'] . '/' . $attachment['virustotal']['total'] . ')' : '' }}</span>
                         @endif

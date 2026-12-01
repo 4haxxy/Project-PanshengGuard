@@ -187,6 +187,8 @@ Apa yang disemak (fail TAK dibuka / TAK disimpan):
   - Attachment: .exe .scr .js, nama berganda (invoice.pdf.exe), .docm macro,
                 .html, zip (ada .exe dalam / berpassword), nama tipu (nama .pdf tapi sebenarnya .exe)
                 + hash SHA-256 semak dengan VirusTotal (hash je, fail tak diupload)
+  - PDF: link dalam PDF (link boleh klik + link bertulis) -> masuk Threat intelligence
+         ("Inside fail.pdf"), + amaran PDF ada JavaScript / Launch / fail tersorok / berpassword
   - Gambar: baca QR code (OpenCV) -> link masuk Threat intelligence
             email yang hampir semua gambar -> amaran
   - Banner merah atas report kalau ada tanda bahaya, WALAUPUN model kata 0.0
@@ -195,6 +197,7 @@ Fail contoh untuk demo: folder demo-emails\
   - maybank-phishing-with-attachments.eml  (semua jenis bahaya)
   - poslaju-picture-only-qr.eml            (model 0.0 tapi banner merah, best untuk demo)
   - class-schedule-legitimate.eml          (email sah)
+  - statement-pdf-with-links.eml           (email nampak sopan, tapi link palsu Maybank/DuitNow dalam PDF)
 
 Had upload PHP: Laravel\phishing-frontend\php-ini\pansheng.ini (start-pansheng.ps1 dah load).
 Kalau run Laravel sendiri (METHOD 1) dan nak upload > 2 MB:
