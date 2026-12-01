@@ -266,6 +266,10 @@ Scans made before this feature have no evidence hash. They are sealed the first 
 
 The report follows the evidence-handling principles of ISO/IEC 27037 (identify, collect, acquire, preserve). It is a prototype and is not certified as legal evidence. Code: `app/Services/EvidenceLedger.php`, `app/Http/Controllers/EvidenceReportController.php`, `resources/views/reports/evidence.blade.php`.
 
+## SHARING A WARNING
+
+Every report has a **Warn your family and friends** panel (**Share this result** for a legitimate email). It sits at the top of the report for phishing or suspicious emails and at the bottom otherwise. The panel holds a ready-made message in Malay or English (**BM / EN**). The message gives the masked subject, the score, up to five warning signs (lookalike or flagged domains, QR-code links, failed sender checks, dangerous attachments, the manipulation tactics), what to do, and the NSRC 997 scam hotline. Domains are "defanged" (`example[.]com`, as security teams write them) so nobody in a group chat opens one by tapping. The text is editable before it is sent with **WhatsApp** (`wa.me`), the phone's **Share…** menu, or **Copy text**. Code: `app/Support/ShareMessage.php`, `resources/views/partials/share-panel.blade.php`, `public/js/share.js`.
+
 ## UPLOADING THE ORIGINAL EMAIL (.eml)
 
 Pasted text carries only what the reader sees. The scanner also accepts the original email file, up to 10 MB. In Gmail: open the email, then **⋮ More** → **Download message**. Drop the file on the scanner or choose it under **Or upload the original email (.eml)**. Sample files are in `demo-emails/`.

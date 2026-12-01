@@ -162,6 +162,20 @@ Code: Laravel\phishing-frontend\app\Services\EvidenceLedger.php
 
 
 ==================================================
+KONGSI AMARAN (WhatsApp)
+==================================================
+
+Setiap report ada panel "Warn your family and friends":
+  - Email phishing / mencurigakan -> panel kat ATAS report (senang share terus)
+  - Email selamat -> panel kat bawah ("Share this result")
+  - Mesej siap dalam BM / EN (tekan BM | EN), boleh edit dulu sebelum hantar
+  - Domain ditulis "defanged": maybannk2u-secure[.]com -> orang tak terklik
+  - Ada nombor NSRC 997 (pusat respons scam kebangsaan)
+  - Butang: WhatsApp / Share... (menu phone) / Copy text
+Demo: scan email phishing guna phone -> tekan WhatsApp -> hantar ke group.
+
+
+==================================================
 UPLOAD .EML (email asal + attachment + gambar/QR)
 ==================================================
 

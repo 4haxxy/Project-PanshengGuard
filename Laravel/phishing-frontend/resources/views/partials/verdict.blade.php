@@ -290,6 +290,15 @@
             }
             $emlSerious = array_values(array_unique($emlSerious));
         }
+
+        // The warning to share on WhatsApp, in Malay and English.
+        $shareFacts = \App\Support\ShareMessage::facts(
+            $isPhishing, (float) $probScore, $probSev, $emailText,
+            $detected->keys()->all(), $intel, $eml, $emlSerious, $urlResults,
+        );
+        $shareMs = \App\Support\ShareMessage::build($shareFacts, 'ms');
+        $shareEn = \App\Support\ShareMessage::build($shareFacts, 'en');
+        $shareWarning = $shareFacts['phishing'] || $shareFacts['suspicious'];
     @endphp
 
     {{-- The text model reads words only. When the file itself shows danger
@@ -314,6 +323,11 @@
                 <a href="#email-file">See the email file checks</a>
             </div>
         </div>
+    @endif
+
+    {{-- A warning worth passing on goes first, before the long report. --}}
+    @if ($shareWarning)
+        @include('partials.share-panel')
     @endif
 
     {{-- Detected techniques --}}
@@ -703,6 +717,10 @@
         </div>
     </section>
 
+    @unless ($shareWarning)
+        @include('partials.share-panel')
+    @endunless
+
     <div class="report-actions">
         <a href="{{ route('home') }}#scanner" class="btn btn-primary btn-label-caps">
             <x-icon name="scan" />
@@ -732,3 +750,7 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+    <script src="{{ asset('js/share.js') }}?v=1" defer></script>
+@endpush

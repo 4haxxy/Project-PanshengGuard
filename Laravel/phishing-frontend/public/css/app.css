@@ -2767,3 +2767,51 @@ a.page-btn:hover { border-color: var(--line-strong); background: var(--bg-muted)
   .page-head { padding: var(--s-10) 0 var(--s-8); }
   .panel-pad { padding: var(--s-5); }
 }
+
+/* --------------------------------------------------------------------------
+   Share a warning (partials/share-panel.blade.php, js/share.js)
+   -------------------------------------------------------------------------- */
+.share-panel {
+  margin: 0 0 var(--s-10);
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.report-actions + .share-panel, .report > .share-panel:last-of-type { margin-top: var(--s-10); }
+.share-panel.is-warning { border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+.share-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
+.share-head h3 { display: flex; align-items: center; gap: var(--s-2); font-size: 1.1rem; }
+.share-head h3 svg { width: 18px; height: 18px; color: var(--accent); }
+.share-panel.is-warning .share-head h3 svg { color: var(--danger); }
+.share-head p { margin: var(--s-1) 0 0; color: var(--text-3); font-size: 0.88rem; }
+.share-lang { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-pill); }
+.share-lang button {
+  min-width: 44px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.share-lang button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.share-panel textarea {
+  margin-top: var(--s-4);
+  min-height: 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.share-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-3); }
+.btn-whatsapp { --btn-bg: #1fa855; --btn-fg: #fff; --btn-bd: #1fa855; }
+.btn-whatsapp:hover { --btn-bg: #188f48; --btn-bd: #188f48; color: #fff; }
+.share-status { color: var(--ok); font-size: 0.86rem; }
+@media (max-width: 560px) {
+  .share-panel { padding: var(--s-4); }
+  .share-head { flex-direction: column; }
+  .share-buttons .btn { flex: 1 1 auto; justify-content: center; }
+}
