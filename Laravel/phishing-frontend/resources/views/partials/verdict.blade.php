@@ -278,32 +278,12 @@
         $intelNo = sprintf('%02d', ++$sectionNo);
         $modelNo = sprintf('%02d', ++$sectionNo);
 
-        $emlSerious = [];
-        if ($eml) {
-            foreach ($eml['findings'] ?? [] as $f) {
-                if (($f['severity'] ?? '') === 'high') $emlSerious[] = $f['text'];
-            }
-            foreach ($eml['attachments'] ?? [] as $a) {
-                foreach ($a['flags'] ?? [] as $f) {
-                    if (($f['severity'] ?? '') === 'high') $emlSerious[] = $a['filename'] . ': ' . $f['text'];
-                }
-            }
-            $emlSerious = array_values(array_unique($emlSerious));
-        }
-
-        // Links that pose as a brand or that VirusTotal flags are serious
-        // whatever the words say, wherever the link was found: the text, a
-        // QR code or a PDF attachment.
-        $linkSerious = [];
-        foreach ($intel['links'] ?? [] as $link) {
-            $where = !empty($link['via_qr']) ? ' (in a QR code)' : (!empty($link['via_pdf']) ? ' (inside ' . $link['via_pdf'] . ')' : '');
-            if ($link['lookalike_of'] ?? null) {
-                $linkSerious[] = "A link{$where} goes to {$link['host']}, which imitates {$link['lookalike_of']}.";
-            } elseif (in_array($link['virustotal']['status'] ?? null, ['malicious', 'suspicious'], true)) {
-                $linkSerious[] = "A link{$where} goes to {$link['host']}, which VirusTotal flags as {$link['virustotal']['status']}.";
-            }
-        }
-        $serious = array_values(array_unique(array_merge($emlSerious, $linkSerious)));
+        // Warning signs that are serious whatever the words say: high findings
+        // in the email file, and links that imitate a brand or that
+        // VirusTotal flags. The Gmail extension's banner uses the same list.
+        $signs = \App\Support\SeriousSigns::for($eml, $intel ?? []);
+        $emlSerious = $signs['eml'];
+        $serious = $signs['all'];
 
         // The warning to share on WhatsApp, in Malay and English.
         $shareFacts = \App\Support\ShareMessage::facts(
@@ -671,7 +651,7 @@
                     <p class="intel-note">
                         These domains were not checked with VirusTotal:
                         {{ $intel['channel'] === 'extension'
-                            ? 'the Gmail extension skips it to stay within the free limit of four checks a minute.'
+                            ? 'VirusTotal was turned off in the Gmail extension for this analysis.'
                             : 'link checking was off for this analysis.' }}
                     </p>
                 @endif

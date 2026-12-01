@@ -162,10 +162,15 @@ def _headers(msg: EmailMessage) -> tuple[dict, list[dict]]:
     auth = _auth_results(msg)
 
     findings = []
+    meaning = {
+        "spf": "the server that sent it is not allowed to send email for this domain.",
+        "dkim": "the email's signature does not match, so it was changed on the way or not signed by this domain.",
+        "dmarc": "the email does not pass the rules the domain's owner set for its email.",
+    }
     for key, label in (("spf", "SPF"), ("dkim", "DKIM"), ("dmarc", "DMARC")):
         value = auth[key]
         if value in ("fail", "softfail", "permerror"):
-            findings.append(_finding(f"{key}_fail", f"{label} check failed ({value}): the sending server is not allowed to send for this domain.", "high" if key != "spf" or value == "fail" else "medium"))
+            findings.append(_finding(f"{key}_fail", f"{label} check failed ({value}): {meaning[key]}", "high" if key != "spf" or value == "fail" else "medium"))
     if auth["source"] is None:
         findings.append(_finding("no_auth_results", "The file has no SPF, DKIM or DMARC results, so the sender cannot be confirmed. Download the email from your mailbox (Show original) to include them.", "info"))
     if from_domain and reply_domain and reply_domain != from_domain and not reply_domain.endswith("." + from_domain) and not from_domain.endswith("." + reply_domain):

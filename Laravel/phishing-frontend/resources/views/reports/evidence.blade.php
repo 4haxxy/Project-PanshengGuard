@@ -31,7 +31,6 @@
     $urls = $scan->url_results ?? [];
     $signals = $scan->signals ?? [];
 
-    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension', 'eml' => 'Original email file (.eml) uploaded to PanshengGuard'];
     $intact = $verification['intact'];
 @endphp
 <!DOCTYPE html>
@@ -120,14 +119,14 @@
     <tr><td class="k">Analyst / requested by</td><td>{{ $user->name }} &lt;{{ $user->email }}&gt;</td></tr>
     <tr><td class="k">Evidence acquired</td><td>{{ $local($scan->created_at) }}<br><span class="muted small">{{ $utc($scan->created_at) }}</span></td></tr>
     <tr><td class="k">Report generated</td><td>{{ $local($export->occurred_at) }}<br><span class="muted small">{{ $utc($export->occurred_at) }} &middot; custody entry #{{ $export->sequence }}</span></td></tr>
-    <tr><td class="k">Acquisition method</td><td>{{ $sourceNames[$scan->evidence_source] ?? 'Not recorded (scan predates evidence capture)' }}</td></tr>
+    <tr><td class="k">Acquisition method</td><td>{{ $scan->acquisitionMethod() }}</td></tr>
     <tr><td class="k">Tool</td><td>PanshengGuard detection engine (TF-IDF + structural features, logistic regression) with VirusTotal URL reputation</td></tr>
 </table>
 
 {{-- ===== 2. Evidence item ===== --}}
 <h2>2. Evidence item</h2>
 <table class="kv">
-    @php $isEml = $scan->evidence_source === 'eml'; $eml = $scan->eml_report; @endphp
+    @php $isEml = $scan->evidenceIsFile(); $eml = $scan->eml_report; @endphp
     <tr><td class="k">Item</td><td>E-01 &middot; {{ $isEml ? 'Original email file (.eml)' : 'Email message text' }} (suspected phishing)</td></tr>
     <tr>
         <td class="k">SHA-256 (original)</td>
@@ -144,7 +143,7 @@
         <td class="k">Hash method</td>
         <td class="small">
             @if ($isEml)
-                SHA-256 of the .eml file exactly as uploaded, byte for byte, including every attachment. Choose the original file on the verification page to recompute it in the browser.
+                SHA-256 of the .eml file exactly as received, byte for byte, including every attachment. Choose the original file on the verification page to recompute it in the browser.
             @else
                 SHA-256 of the UTF-8 text as received, with line endings normalised to LF and leading/trailing whitespace removed. Paste the original into the verification page to recompute it in the browser.
             @endif

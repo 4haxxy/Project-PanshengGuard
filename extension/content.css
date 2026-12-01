@@ -285,6 +285,69 @@
 .pg-error-title { font-weight: 650; font-size: 14px; color: #0B1426; }
 
 /* ------------------------------------------------------------------ *
+ * Serious warning signs and the whole email file
+ * ------------------------------------------------------------------ */
+.pg-has-warnings { --pg-band: #DC2626; border-color: color-mix(in srgb, #DC2626 30%, #E4E8EF); }
+.pg-alert {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #F5C2C0;
+  border-radius: 8px;
+  background: #FDECEC;
+  color: #7F1D1D;
+}
+.pg-alert-override { border-color: #DC2626; }
+.pg-alert-title { display: block; color: #991B1B; font-weight: 650; font-size: 13px; line-height: 1.45; }
+.pg-alert-list { margin: 6px 0 0; padding: 0 0 0 18px; }
+.pg-alert-list li { margin: 0 0 3px; padding: 0; color: #7F1D1D; font-size: 12.5px; }
+
+.pg-file { margin-top: 14px; padding-top: 12px; border-top: 1px solid #EEF1F5; }
+.pg-auth { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pg-auth-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font: 600 10.5px/1 "JetBrains Mono", ui-monospace, Consolas, monospace;
+  letter-spacing: .04em;
+}
+.pg-auth-pass    { background: #E8F6EE; color: #15803D; }
+.pg-auth-fail    { background: #FDECEC; color: #B91C1C; }
+.pg-auth-unknown { background: #F4F6FA; color: #6B7689; }
+.pg-auth-from { color: #6B7689; font-size: 12px; }
+
+.pg-attachments { margin: 10px 0 0; padding: 0; list-style: none; }
+.pg-att {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0 0 6px;
+  padding: 7px 10px;
+  border: 1px solid #E4E8EF;
+  border-radius: 6px;
+}
+.pg-att-bad { border-color: #F5C2C0; background: #FFF7F7; }
+.pg-att-name { font: 600 12px/1.4 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #0B1426; word-break: break-all; }
+.pg-att-note { color: #6B7689; font-size: 12px; }
+.pg-att-bad .pg-att-note { color: #B91C1C; }
+.pg-file-line { margin-top: 8px; color: #6B7689; font-size: 12px; }
+.pg-file-findings { margin-top: 8px; }
+.pg-banner details.pg-file > summary + * { margin-top: 10px; }
+
+.pg-att-vt { flex-basis: 100%; color: #6B7689; font-size: 11.5px; }
+.pg-att-vt-malicious, .pg-att-vt-suspicious { color: #B91C1C; font-weight: 600; }
+.pg-att-vt-clean { color: #15803D; }
+
+.pg-vt { margin-top: 12px; padding: 7px 10px; border-radius: 6px; background: #F4F6FA; color: #3A4558; font-size: 12px; }
+.pg-vt-ok   { background: #E8F6EE; color: #166534; }
+.pg-vt-bad  { background: #FDECEC; color: #991B1B; font-weight: 600; }
+.pg-vt-busy { background: #FDF6E3; color: #854D0E; }
+
+.pg-coverage { margin-top: 12px; color: #6B7689; font-size: 11.5px; }
+.pg-coverage-full::before { content: '\2713\00a0'; color: #15803D; font-weight: 700; }
+
+/* ------------------------------------------------------------------ *
  * In-message highlights
  * --------------------------------------------------------------------
  * One colour per manipulation technique, so the chips in the banner and

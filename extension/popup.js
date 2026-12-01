@@ -107,6 +107,22 @@ function renderVerdict(data) {
 
   const card = node('div', `card ${severityFor(probScore).cls}`);
 
+  // A link that imitates a brand, or one VirusTotal flags, is serious
+  // whatever the words say: shown first, as on the website report.
+  const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+  if (warnings.length) {
+    const alert = node('div', 'alert');
+    alert.setAttribute('role', 'alert');
+    const n = `${warnings.length} serious warning sign${warnings.length === 1 ? '' : 's'}`;
+    alert.appendChild(node('strong', '', data.label === 'PHISHING'
+      ? `${n} back this up.`
+      : `The words look harmless, but PanshengGuard found ${n}. Treat this email as dangerous.`));
+    const list = node('ul');
+    warnings.slice(0, 4).forEach((warning) => list.appendChild(node('li', '', warning)));
+    alert.appendChild(list);
+    card.appendChild(alert);
+  }
+
   const metric = (label, raw, target) => {
     const block = node('div', 'metric');
     block.appendChild(node('div', 'k', label));
@@ -159,6 +175,11 @@ function renderVerdict(data) {
     card.appendChild(why);
   }
 
+  if (data.virustotal) {
+    const vt = virusTotalLine(data.virustotal);
+    card.appendChild(node('div', `vt vt-${vt.cls}`, vt.text));
+  }
+
   const actions = node('div', 'actions');
   if (data.detail_url) {
     const link = node('a', 'btn btn-primary', 'View full report');
@@ -200,6 +221,18 @@ function renderVerdict(data) {
   setTimeout(() => requestAnimationFrame(step), 150);
 }
 
+/** One line on what VirusTotal checked; its free tier answers four requests a minute. */
+function virusTotalLine(vt) {
+  const links = vt.links || 0;
+  if (!links) return { cls: 'none', text: 'VirusTotal: no links to check.' };
+  if ((vt.unchecked || 0) >= links) {
+    return { cls: 'busy', text: 'VirusTotal could not answer right now: its free limit is 4 checks a minute. Try again in a minute.' };
+  }
+  let text = `VirusTotal checked ${links} link${links === 1 ? '' : 's'}: ${vt.flagged ? `${vt.flagged} flagged.` : 'none flagged.'}`;
+  if (vt.unchecked) text += ` ${vt.unchecked} could not be checked (limit of 4 a minute).`;
+  return { cls: vt.flagged ? 'bad' : 'ok', text };
+}
+
 function setStatus(text, kind = '') {
   const node = el('status');
   node.textContent = text;
@@ -207,18 +240,22 @@ function setStatus(text, kind = '') {
 }
 
 async function load() {
-  const { apiBase, token } = await chrome.storage.local.get({
+  const { apiBase, token, fullCheck, virusTotal } = await chrome.storage.local.get({
     apiBase: 'https://pansheng.my',
     token: '',
+    fullCheck: true,
+    virusTotal: true,
   });
   el('apiBase').value = apiBase;
   el('token').value = token;
+  el('fullCheck').checked = fullCheck !== false;
+  el('virusTotal').checked = virusTotal !== false;
 
   if (token) {
     test();
   } else {
     el('settings').open = true;
-    setStatus('No token saved. Generate one on your profile page and paste it in Connection settings.');
+    setStatus('No token saved. Generate one on your profile page and paste it in Settings.');
   }
 }
 
@@ -253,7 +290,7 @@ function scan() {
   setStatus('Analyzing…');
   renderLoading();
 
-  chrome.runtime.sendMessage({ type: 'analyze', emailText: text, checkUrls: false }, (data) => {
+  chrome.runtime.sendMessage({ type: 'analyze', emailText: text, checkUrls: el('virusTotal').checked }, (data) => {
     el('scan').disabled = false;
     el('scan').textContent = 'Analyze email';
 
@@ -269,6 +306,19 @@ function scan() {
 }
 
 el('save').addEventListener('click', save);
+// Takes effect on the next scan in Gmail, with no Save needed.
+el('fullCheck').addEventListener('change', async () => {
+  await chrome.storage.local.set({ fullCheck: el('fullCheck').checked });
+  setStatus(el('fullCheck').checked
+    ? 'Full check on: Gmail scans include attachments and sender checks.'
+    : 'Full check off: Gmail scans send the text only.', 'ok');
+});
+el('virusTotal').addEventListener('change', async () => {
+  await chrome.storage.local.set({ virusTotal: el('virusTotal').checked });
+  setStatus(el('virusTotal').checked
+    ? 'VirusTotal on: links and attachments are checked (4 checks a minute on the free tier).'
+    : 'VirusTotal off: links and attachments are not sent to VirusTotal.', 'ok');
+});
 el('test').addEventListener('click', async () => { await save(); test(); });
 el('scan').addEventListener('click', scan);
 

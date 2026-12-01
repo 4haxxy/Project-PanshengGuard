@@ -199,6 +199,19 @@ Fail contoh untuk demo: folder demo-emails\
   - class-schedule-legitimate.eml          (email sah)
   - statement-pdf-with-links.eml           (email nampak sopan, tapi link palsu Maybank/DuitNow dalam PDF)
 
+Extension pun boleh (Full check):
+  - Popup extension -> Settings -> "Full check in Gmail" (default ON)
+  - Tekan Scan dalam Gmail -> extension ambil email asal dari Gmail sendiri
+    (sama macam Download message) -> semak attachment, QR, SPF/DKIM/DMARC
+  - Banner tunjuk kotak merah amaran + bahagian "Email file"
+  - Baris bawah banner: "Checked the whole email" = full check jadi
+                        "Checked the text only: ..." = Gmail tak bagi fail, dia scan teks je
+  - VirusTotal: Settings -> "Check with VirusTotal" (default ON)
+      link + hash attachment disemak. Free = 4 semakan seminit (kongsi semua user).
+      Kalau keluar "VirusTotal could not answer right now" -> tunggu 1 minit, scan semula.
+      Sebelum demo jangan scan banyak kali berturut-turut.
+  - Lepas update extension: chrome://extensions -> Reload, pastu F5 tab Gmail
+
 Had upload PHP: Laravel\phishing-frontend\php-ini\pansheng.ini (start-pansheng.ps1 dah load).
 Kalau run Laravel sendiri (METHOD 1) dan nak upload > 2 MB:
     $env:PHP_INI_SCAN_DIR = "$PWD\php-ini"; php artisan serve --port=8001 --no-reload

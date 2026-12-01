@@ -239,6 +239,35 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); box-sh
 .settings[open] summary .chev { transform: rotate(90deg); }
 .settings-body { padding: 0 12px 12px; border-top: 1px solid var(--line); }
 
+/* Full check switch: a checkbox with its explanation beside it. */
+.check {
+  display: flex; align-items: flex-start; gap: 9px;
+  margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line);
+  color: var(--text-3); font-size: 11.5px; font-weight: 400; line-height: 1.45;
+  cursor: pointer;
+}
+.check input { flex-shrink: 0; width: 15px; height: 15px; margin: 1px 0 0; accent-color: var(--accent); }
+.check strong { display: block; margin-bottom: 2px; color: var(--text); font-size: 12px; font-weight: 600; }
+
+/* Serious warning signs, above the scores. */
+.alert {
+  margin: 0 0 12px; padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger) 9%, var(--bg));
+  color: var(--text);
+  font-size: 12px;
+}
+.alert strong { display: block; color: var(--danger); font-weight: 650; line-height: 1.4; }
+.alert ul { margin: 5px 0 0; padding-left: 16px; color: var(--text-2); }
+.alert li { margin-bottom: 2px; }
+
+/* What VirusTotal checked. */
+.vt { margin-top: 12px; padding: 7px 10px; border-radius: 6px; background: var(--bg-subtle); color: var(--text-2); font-size: 11.5px; }
+.vt-ok   { background: color-mix(in srgb, var(--ok) 10%, var(--bg)); color: var(--ok); }
+.vt-bad  { background: color-mix(in srgb, var(--danger) 10%, var(--bg)); color: var(--danger); font-weight: 600; }
+.vt-busy { background: color-mix(in srgb, #A16207 12%, var(--bg)); color: #A16207; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

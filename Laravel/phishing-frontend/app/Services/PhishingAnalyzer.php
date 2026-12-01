@@ -70,9 +70,12 @@ class PhishingAnalyzer
      * Analyse a whole email file (.eml): the text, plus the sender checks,
      * attachments and pictures only the file carries.
      *
-     * The evidence hash covers the file exactly as uploaded, byte for byte,
+     * The evidence hash covers the file exactly as received, byte for byte,
      * so anyone holding the original file can prove it is the one analysed.
      * The file itself is not kept.
+     *
+     * @param  string  $channel  "eml" for a file uploaded on the website,
+     *                           "extension" for one the Gmail extension sent
      *
      * @return array{ok: bool, status: int, result?: array, scan?: Scan, error?: string}
      */
@@ -82,6 +85,7 @@ class PhishingAnalyzer
         ?User $user,
         string $clientId,
         ?string $sessionId = null,
+        string $channel = 'eml',
     ): array {
         $answer = $this->callApi('/api/analyze-eml', [
             'eml_base64' => base64_encode($raw),
@@ -98,7 +102,7 @@ class PhishingAnalyzer
             $result,
             (string) ($result['analysed_text'] ?? ''),
             ['sha256' => hash('sha256', $raw), 'bytes' => strlen($raw)],
-            'eml',
+            $channel,
             $user,
             $sessionId,
             self::emlReport($result['eml'] ?? null),

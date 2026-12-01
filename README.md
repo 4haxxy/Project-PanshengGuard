@@ -234,11 +234,13 @@ To load it from the project instead, for development:
 4. Open the website at `http://127.0.0.1:8001/profile`.
 5. Generate and copy the extension token.
 6. Click the PanshengGuard extension icon.
-7. Open Connection Settings, paste the token, and save.
+7. Open Settings, paste the token, and save.
 8. Click Test Connection and confirm that it reports a successful connection.
 9. Reload the extension and refresh the Gmail tab if necessary.
 
-The extension connects to `https://pansheng.my` by default. When you run the site locally (Method 1 or 2), set the server address in Connection settings to `http://127.0.0.1:8001`.
+The extension connects to `https://pansheng.my` by default. When you run the site locally (Method 1 or 2), set the server address in Settings to `http://127.0.0.1:8001`.
+
+**Full check.** With **Full check in Gmail** on (the default, in the popup's Settings), the scan button asks Gmail for the original message (the same file as **⋮ More → Download message**) and sends it to `POST /api/extension/analyze-eml`. It is analysed like an uploaded `.eml` file (see below): attachments, PDFs, QR codes and SPF/DKIM/DMARC, with the same serious-warning box at the top of the banner. If Gmail does not hand the file over, the email is over 10 MB, or the switch is off, the scan uses the text on the page and the banner says **Checked the text only**. With **Check with VirusTotal** on (also the default), links and attachment fingerprints are checked with VirusTotal, within its free limit of four checks a minute. See `extension/README.md`.
 
 ## ON A PHONE
 
@@ -280,7 +282,7 @@ The file goes to `POST /api/analyze-eml` (`Piton/eml.py`). The same text analysi
 - **Attachments:** name, type, size and SHA-256 of each one. Warnings cover program and script files, double extensions (`invoice.pdf.exe`), Office macros, web-page attachments, archives (including password-protected zips and dangerous files inside zips), files whose first bytes do not match their name, and right-to-left characters hiding the real extension. VirusTotal is asked about each attachment's hash. **Files are never opened, run or uploaded anywhere.**
 - **Inside PDF attachments** (`pypdf`, structure only, never rendered): the links a reader would click (link annotations) and links written out in the text of the first pages. They join the email's other links, labelled "Inside file.pdf". Also flags what malware analysts' `pdfid` looks for: JavaScript, Launch actions and embedded files, plus password-protected PDFs whose contents cannot be checked. The raw-byte search skips stream contents, so compressed data that happens to contain `/JS` raises no false alarm. Each PDF gets at most four seconds.
 - **Pictures:** QR codes are decoded with OpenCV. A link inside one joins the email's other links for VirusTotal, the lookalike check and Threat intelligence, marked "From a QR code". A payment QR code (DuitNow/EMV) is flagged. An email that is almost all pictures is flagged too, because that is how scams get past text filters.
-- When the file or the links show serious warning signs (a lookalike or VirusTotal-flagged link from the text, a QR code or a PDF, a dangerous attachment, a failed sender check, a picture-only email), a banner above the report says so, **even when the text model scored the words as harmless**. The model and its verdict are unchanged. A lookalike link raises the banner for pasted text too.
+- When the file or the links show serious warning signs (a lookalike or VirusTotal-flagged link from the text, a QR code or a PDF, a dangerous attachment, a failed sender check, a picture-only email), a banner above the report says so, **even when the text model scored the words as harmless**. The model and its verdict are unchanged. A lookalike link raises the banner for pasted text too. The Gmail extension's full check sends the same file and shows the same warnings (see CHROME EXTENSION SETUP).
 
 For the evidence report, the SHA-256 covers the whole file byte for byte. The verification page checks a chosen file, and the PDF lists each attachment as a sub-item (E-01.1, E-01.2, ...) with its own hash. The file itself is not stored.
 

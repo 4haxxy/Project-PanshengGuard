@@ -44,7 +44,8 @@ async function callApi(path, options = {}) {
       headers: {
         'Authorization': `Bearer ${token}`,
         'Accept': 'application/json',
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        // A file goes as multipart form data, whose boundary fetch sets itself.
+        ...(typeof options.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers || {}),
       },
     });
@@ -80,6 +81,32 @@ async function callApi(path, options = {}) {
   return data;
 }
 
+const EML_DATA_URL = 'data:message/rfc822;base64,';
+
+/**
+ * The original message, which the Gmail tab fetched from Gmail and passed
+ * here as a data: URL, sent on as an .eml file - the same upload the website
+ * takes. Only data: URLs are accepted, so this worker never fetches an
+ * address it was handed.
+ */
+async function analyzeEml(dataUrl, checkUrls) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith(EML_DATA_URL)) {
+    return { ok: false, error: 'bad_file', status: 422, message: 'The email file could not be read.' };
+  }
+
+  let form;
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    form = new FormData();
+    form.append('eml_file', new Blob([blob], { type: 'message/rfc822' }), 'message.eml');
+    form.append('check_urls', checkUrls ? '1' : '0');
+  } catch (err) {
+    return { ok: false, error: 'bad_file', status: 422, message: 'The email file could not be read.' };
+  }
+
+  return callApi('/analyze-eml', { method: 'POST', body: form });
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === 'ping') {
     callApi('/ping').then(sendResponse);
@@ -95,6 +122,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         check_urls: message.checkUrls === true,
       }),
     }).then(sendResponse);
+    return true;
+  }
+
+  if (message?.type === 'analyze-eml') {
+    analyzeEml(message.eml, message.checkUrls === true).then(sendResponse);
     return true;
   }
 

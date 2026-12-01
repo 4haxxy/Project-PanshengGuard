@@ -24,4 +24,6 @@ Route::middleware([AuthenticateApiToken::class, 'throttle:30,1'])
     ->group(function () {
         Route::get('/ping', [ExtensionController::class, 'ping']);
         Route::post('/analyze', [ExtensionController::class, 'analyze']);
+        // The whole message (.eml) as Gmail stores it, for the full check.
+        Route::post('/analyze-eml', [ExtensionController::class, 'analyzeEml']);
     });

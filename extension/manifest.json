@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PanshengGuard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Check the email you are reading in Gmail against the PanshengGuard phishing detector, without copying it anywhere.",
 
   "permissions": ["storage"],

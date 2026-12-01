@@ -10,7 +10,7 @@
         <h1 style="max-width: 18ch;">Privacy policy</h1>
         <p class="lead">
             What PanshengGuard keeps when you use it, why it keeps it, and how to remove it.
-            Last updated 1 December 2026.
+            Last updated 2 December 2026.
         </p>
     </header>
 
@@ -73,11 +73,11 @@
             </div>
             <div class="split-body">
                 <p>
-                    When link checking is on, as it is by default on the website, the links found in the email are
-                    sent to VirusTotal to check their reputation, and the server&rsquo;s log records which links
-                    were found. For an uploaded .eml file, the SHA-256 fingerprints of its attachments are looked up
-                    too; the attachments themselves are never uploaded. Nothing else from the email is sent to
-                    VirusTotal.
+                    When link checking is on, as it is by default on the website and in the Gmail extension, the
+                    links found in the email are sent to VirusTotal to check their reputation, and the server&rsquo;s
+                    log records which links were found. For a whole email file (uploaded, or sent by the
+                    extension&rsquo;s full check), the SHA-256 fingerprints of its attachments are looked up too; the
+                    attachments themselves are never uploaded. Nothing else from the email is sent to VirusTotal.
                 </p>
             </div>
         </section>
@@ -89,10 +89,24 @@
             </div>
             <div class="split-body">
                 <p>
-                    The extension reads a message only when you press its scan button. It sends that message&rsquo;s
-                    text and the sender&rsquo;s address to PanshengGuard with your extension token. The sender&rsquo;s
-                    address is used for the check and is not stored. The extension does not check links with
-                    VirusTotal, and only a hash of your token is kept.
+                    The extension reads a message only when you press its scan button, and sends it to PanshengGuard
+                    with your extension token.
+                </p>
+                <p>
+                    With the <strong>full check</strong> on, as it is by default, the extension asks Gmail for the
+                    original message, the same file as Gmail&rsquo;s &ldquo;Download message&rdquo;, attachments
+                    included. It is analysed and stored exactly as an uploaded .eml file is (see above): read in memory
+                    and not kept.
+                </p>
+                <p>
+                    With the full check turned off in the extension&rsquo;s settings, or when Gmail does not hand over
+                    the original, it sends the message&rsquo;s text and the sender&rsquo;s address instead. The
+                    sender&rsquo;s address is used for the check and is not stored.
+                </p>
+                <p>
+                    With <strong>Check with VirusTotal</strong> on, as it is by default, links and attachment
+                    fingerprints are checked with VirusTotal as described under Link checks. Turn it off in the
+                    extension&rsquo;s settings to skip it. Only a hash of your extension token is kept.
                 </p>
             </div>
         </section>

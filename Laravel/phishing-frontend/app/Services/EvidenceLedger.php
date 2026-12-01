@@ -75,11 +75,19 @@ class EvidenceLedger
             $scan->refresh();
             $this->seal($scan);
 
-            $this->append($scan, CustodyEvent::ACQUIRED, $user ? self::actorLabel($user) : 'Guest (not signed in)', $channel, [
+            // "form" says the hash covers a whole email file, when the
+            // channel alone does not: the Gmail extension sends either the
+            // message text or the original file.
+            $acquired = [
                 'source' => $channel,
                 'sha256' => $scan->evidence_sha256,
                 'bytes' => $scan->evidence_bytes,
-            ], $user);
+            ];
+            if ($channel !== 'eml' && $scan->eml_report !== null) {
+                $acquired['form'] = 'file';
+            }
+
+            $this->append($scan, CustodyEvent::ACQUIRED, $user ? self::actorLabel($user) : 'Guest (not signed in)', $channel, $acquired, $user);
 
             $this->append($scan, CustodyEvent::ANALYSED, self::ENGINE, $channel, [
                 'verdict' => $scan->label,

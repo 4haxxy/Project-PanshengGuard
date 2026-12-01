@@ -6,7 +6,6 @@
 
 @php
     $local = fn ($dt) => $dt ? $dt->copy()->setTimezone($tz)->format('d M Y, H:i:s') . ' (UTC' . $dt->copy()->setTimezone($tz)->format('P') . ')' : '—';
-    $sourceNames = ['web' => 'Pasted on the PanshengGuard website', 'extension' => 'PanshengGuard Gmail extension', 'eml' => 'Original email file (.eml) uploaded to PanshengGuard'];
     $tqLabels = ['urgency' => 'Urgency', 'authority' => 'False Authority', 'fear' => 'Fear', 'scarcity' => 'Scarcity'];
     $found = collect($scan->techniques ?? [])->filter(fn ($hits) => is_array($hits) && count($hits) > 0);
 @endphp
@@ -54,7 +53,7 @@
             </span>
         </li>
         <li><span class="k">Analysed</span><span>{{ $local($scan->created_at) }}</span></li>
-        <li><span class="k">Acquisition method</span><span>{{ $sourceNames[$scan->evidence_source] ?? 'Not recorded (scan predates evidence capture)' }}</span></li>
+        <li><span class="k">Acquisition method</span><span>{{ $scan->acquisitionMethod() }}</span></li>
         <li>
             <span class="k">Verdict</span>
             <span><b>{{ $scan->label }}</b> &middot; phishing probability {{ number_format(round($scan->probability * 100) / 10, 1) }}/10 &middot; {{ $scan->risk }} &middot; sophistication {{ number_format($scan->sophistication_score, 1) }}</span>

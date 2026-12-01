@@ -66,4 +66,28 @@ class Scan extends Model
     {
         return sprintf('PG-%s-%06d', $this->created_at?->format('Y') ?? date('Y'), $this->id);
     }
+
+    /**
+     * True when the evidence hash covers a whole email file (.eml), byte for
+     * byte, rather than pasted text: an upload on the website, or the
+     * original message the Gmail extension took from Gmail.
+     */
+    public function evidenceIsFile(): bool
+    {
+        return $this->evidence_source === 'eml'
+            || ($this->evidence_source === 'extension' && $this->eml_report !== null);
+    }
+
+    /** How the email reached PanshengGuard, as printed on reports. */
+    public function acquisitionMethod(): string
+    {
+        return match (true) {
+            $this->evidence_source === 'web' => 'Pasted on the PanshengGuard website',
+            $this->evidence_source === 'eml' => 'Original email file (.eml) uploaded to PanshengGuard',
+            $this->evidence_source === 'extension' && $this->eml_report !== null
+                => 'Original email file (.eml) taken from Gmail by the PanshengGuard extension',
+            $this->evidence_source === 'extension' => 'PanshengGuard Gmail extension',
+            default => 'Not recorded (scan predates evidence capture)',
+        };
+    }
 }

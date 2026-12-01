@@ -35,7 +35,7 @@
 
   <details class="settings" id="settings">
     <summary>
-      <span>Connection settings</span>
+      <span>Settings</span>
       <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
     </summary>
 
@@ -50,6 +50,24 @@
         <button id="save" class="btn btn-primary">Save</button>
         <button id="test" class="btn">Test connection</button>
       </div>
+
+      <label class="check" for="fullCheck">
+        <input id="fullCheck" type="checkbox" checked>
+        <span>
+          <strong>Full check in Gmail</strong>
+          Send the original email, attachments included, so its attachments, QR codes and sender checks are analysed too.
+          The file is not kept. Turn off to send the text only.
+        </span>
+      </label>
+
+      <label class="check" for="virusTotal">
+        <input id="virusTotal" type="checkbox" checked>
+        <span>
+          <strong>Check with VirusTotal</strong>
+          Check each email&rsquo;s links, and its attachments&rsquo; fingerprints, with VirusTotal. Attachments are never uploaded.
+          The free tier allows 4 checks a minute, so a scan may take a few seconds longer.
+        </span>
+      </label>
     </div>
   </details>
 

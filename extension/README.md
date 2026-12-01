@@ -64,9 +64,40 @@ The banner uses the same design as the PanshengGuard website:
 - **Two scores out of 10**, the same CVSS-style conversion the website uses: **phishing probability** (the model's probability × 10) and **sophistication** (`sophistication_score` / 10), each on one decimal.
 - **Severity bands** (CVSS v3): None 0.0, Low 0.1–3.9, Medium 4.0–6.9, High 7.0–8.9, Critical 9.0–10.0. The card follows the phishing probability, and higher bands get a stronger card. On None and Low, the reasons sit behind a summary line.
 - **Detected techniques** as chips, plus the structural red flags.
+- **Serious warning signs** in a red box above the scores, the same list the website report shows: a disguised attachment, a failed sender check, a picture-only email, a link that imitates a brand. When the words look harmless but one of these is found, the box says so and the card no longer folds away.
+- **Email file** (full check only): SPF, DKIM and DMARC results, each attachment with its warnings, and how many pictures and QR codes were read.
+- **VirusTotal**, on one line: how many links and attachments it checked and how many it flags, or that its limit of four checks a minute was reached.
+- **What was checked**, on one line: the whole email, or the text only and why.
 - **View full report** opens the saved report on the website. **Scan again** re-runs the scan.
 
 While the request is running, a loading card shows the steps of the analysis. If the request fails, the card shows the error and a **Try again** button.
+
+### Full check: the whole email, attachments included
+
+The page Gmail shows has the words but not the attachments, the QR codes in
+pictures or the sender checks in the headers. With **Full check in Gmail** on
+(the default, in the popup's **Settings**), pressing the scan button:
+
+1. asks Gmail for the original message, the same file as Gmail's
+   **⋮ More → Download message**, using your signed-in Gmail session;
+2. sends it to `POST /api/extension/analyze-eml`, where it is analysed exactly
+   like an `.eml` file uploaded on the website: attachments, PDFs, QR codes,
+   SPF/DKIM/DMARC. The file is read in memory and not kept.
+
+Attachments are never opened or run. With **Check with VirusTotal** on (also the
+default), the email's links are checked with VirusTotal and each attachment's
+SHA-256 fingerprint is looked up there; the files themselves are never uploaded.
+The banner says what VirusTotal checked and how many it flags, and each
+attachment shows its VirusTotal result (flagged, clean, never seen).
+
+Gmail's download address is not a public API either. The extension tries a few
+known addresses and accepts the answer only if it looks like an email file. If
+none works, the email is over 10 MB, or the server cannot read it, the scan falls
+back to the text on the page, and the banner says **Checked the text only** with
+the reason. Turn the switch off to always send the text only.
+
+The report's evidence hash then covers the whole file, so the verification page
+asks for the `.eml` file: in Gmail, **⋮ More → Download message**.
 
 ## If the in-page button does not appear
 
@@ -81,21 +112,27 @@ changes. Use it if the button is missing.
 ## How it is wired
 
 ```
-Gmail page  ──►  content.js   (reads the message and its sender, draws the banner)
+Gmail page  ──►  content.js   (reads the message, fetches the original from
+                     │          mail.google.com for the full check, draws the banner)
                      │  chrome.runtime.sendMessage
                      ▼
                 background.js  (holds the token, makes the request)
-                     │  POST /api/extension/analyze
+                     │  POST /api/extension/analyze-eml   (whole file)
+                     │  POST /api/extension/analyze       (text only)
                      ▼
                   Laravel      (validates the token, saves the scan)
-                     │  POST /api/analyze
+                     │  POST /api/analyze-eml  or  /api/analyze
                      ▼
-                  FastAPI      (TF-IDF + features, VirusTotal)
+                  FastAPI      (TF-IDF + features, email file checks, VirusTotal)
 ```
 
-The fetch happens in the service worker rather than the content script for two
-reasons: a request from inside `mail.google.com` would be cross-origin and
-blocked, and the API token never has to be exposed to page scripts.
+The request to PanshengGuard happens in the service worker rather than the
+content script for two reasons: a request from inside `mail.google.com` would be
+cross-origin and blocked, and the API token never has to be exposed to page
+scripts. The original message is the reverse case: it lives on
+`mail.google.com`, so the content script fetches it there, same-origin, and
+passes it to the service worker as a `data:` URL. The service worker accepts
+only `data:` URLs for this, so it never fetches an address it was handed.
 
 ## Authentication
 
@@ -113,16 +150,21 @@ retrieved later. Generating a new token revokes the old one.
 |---|---|
 | `manifest.json` | Manifest V3 declaration, permissions, content script registration |
 | `background.js` | Service worker — the only place that holds the token or calls the API |
-| `content.js` | Injected into Gmail; extracts the message, draws the banner |
+| `content.js` | Injected into Gmail; extracts the message or fetches the original, draws the banner |
 | `content.css` | Banner styling, scoped under `.pg-` so it cannot inherit Gmail's CSS |
-| `popup.html` / `popup.css` / `popup.js` | Paste-box scanner, result card, connection settings |
+| `popup.html` / `popup.css` / `popup.js` | Paste-box scanner, result card, settings (connection, full check, VirusTotal) |
 | `icons/` | Toolbar and extensions-page icons: 16/32 from the site's `public/favicon.svg`, 48/128 from `public/icons/icon-512.png` |
 
 ## Known limits
 
 - Gmail only. Outlook and Yahoo use entirely different markup.
-- URL scanning is off by default for extension calls, because VirusTotal's free
-  tier allows four requests a minute and an email can contain several links.
+- VirusTotal's free tier allows four requests a minute (500 a day), shared by
+  every user of the site. Each scan checks at most two links and three
+  attachments. When the limit is reached, the banner says VirusTotal could not
+  answer; scan again a minute later, or turn **Check with VirusTotal** off.
+  Lookalike links are caught either way: that check needs no outside service.
+- The full check depends on Gmail serving the original message from its own
+  address. If Google changes that, the scan falls back to the text and says so.
 - The server address defaults to `https://pansheng.my`, so a copy downloaded from
   the site works once a token is pasted. When you run the site locally, change it
   in the popup to `http://127.0.0.1:8001`.

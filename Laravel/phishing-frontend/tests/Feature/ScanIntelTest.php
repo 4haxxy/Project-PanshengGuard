@@ -140,7 +140,7 @@ class ScanIntelTest extends TestCase
             ->assertOk()
             ->assertSee('poslaju-redelivery.xyz')
             ->assertSee('Imitates Pos Malaysia')
-            ->assertSee('the Gmail extension skips it');
+            ->assertSee('VirusTotal was turned off in the Gmail extension');
     }
 
     public function test_older_scans_fall_back_to_the_links_they_have(): void

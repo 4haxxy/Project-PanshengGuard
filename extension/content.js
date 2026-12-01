@@ -162,6 +162,192 @@ function extractSender(bodyEl) {
 }
 
 /* ------------------------------------------------------------------ *
+ * The original message (full check)
+ *
+ * The page Gmail shows has the words but not the attachments, the pictures'
+ * QR codes or the sender checks in the headers. Gmail serves the original
+ * message - the same file as "Download message" - from its own address, so
+ * this script, which runs on mail.google.com, can ask for it with the
+ * signed-in session. Nothing is fetched from anywhere else.
+ *
+ * None of this is a public API either. Each address below is tried in turn,
+ * and whatever comes back must look like an email file; if none does, the
+ * scan falls back to the text on the page.
+ * ------------------------------------------------------------------ */
+
+// Same limit as the server and the website's upload.
+const MAX_EML_BYTES = 10 * 1024 * 1024;
+const FETCH_TIMEOUT_MS = 10000;
+
+// The first line of an email file is a header ("Received: ...", "From: ..."),
+// and among the headers is at least one every email has.
+const HEADER_LINE = /^[!-9;-~]+:/;
+const KNOWN_HEADER = /^(?:received|from|date|subject|message-id|mime-version|return-path|delivered-to|dkim-signature|authentication-results)[ \t]*:/im;
+
+function looksLikeEmail(text) {
+  const head = text.slice(0, 65536).replace(/^﻿/, '');
+  return HEADER_LINE.test(head) && KNOWN_HEADER.test(head);
+}
+
+/**
+ * Gmail's ids for the message this body belongs to. Its container carries the
+ * permanent id ("#msg-f:1784...") and, in most versions, the older hex id the
+ * download address uses. Older layouts put the hex id in a class name
+ * ("m18c2f...") instead.
+ */
+function messageIds(bodyEl) {
+  let hex = '';
+  let perm = '';
+  for (let node = bodyEl; node && node !== document.body; node = node.parentElement) {
+    if (!hex) {
+      const legacy = node.getAttribute('data-legacy-message-id') || '';
+      const cls = [...node.classList].find((c) => /^m[0-9a-f]{15,16}$/.test(c));
+      if (/^[0-9a-f]{10,20}$/i.test(legacy)) hex = legacy.toLowerCase();
+      else if (cls) hex = cls.slice(1);
+    }
+    if (!perm) {
+      const id = (node.getAttribute('data-message-id') || '').replace(/^#/, '');
+      if (/^msg-[af]:\d{6,24}$/.test(id)) perm = id;
+    }
+    if (hex && perm) break;
+  }
+  // A "msg-f:" id is the hex id written in decimal.
+  if (!hex && perm.startsWith('msg-f:')) {
+    try { hex = BigInt(perm.slice(6)).toString(16); } catch (err) { /* stays empty */ }
+  }
+  return { hex, perm };
+}
+
+/** Gmail's per-account key, from a link or picture on the page that carries it. */
+function accountKey() {
+  for (const node of document.querySelectorAll('a[href*="ik="], img[src*="ik="]')) {
+    const match = (node.getAttribute('href') || node.getAttribute('src') || '').match(/[?&]ik=([0-9a-f]{6,16})(?:&|$)/i);
+    if (match) return match[1];
+  }
+  return '';
+}
+
+/** Where Gmail serves the original message, most direct first. */
+function originalUrls(ids) {
+  // "/mail/u/1/" for the second signed-in account, and so on.
+  const base = `${location.origin}${location.pathname.replace(/\/*$/, '/')}`;
+  const urls = [];
+  if (ids.hex) urls.push(`${base}?view=att&th=${ids.hex}&attid=0&disp=comp&safe=1&zw`);
+  if (ids.perm) {
+    const ik = accountKey();
+    if (ik) urls.push(`${base}?ik=${ik}&view=om&permmsgid=${ids.perm}`);
+    urls.push(`${base}?view=om&permmsgid=${ids.perm}`);
+  }
+  return urls;
+}
+
+function decodeEntities(text) {
+  const named = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
+    if (code[0] === '#') {
+      const point = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+      return Number.isFinite(point) && point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+    }
+    return named[code.toLowerCase()] ?? whole;
+  });
+}
+
+/**
+ * The message from Gmail's "Show original" page, where it sits in a <pre>.
+ * Read with a pattern rather than parsed as HTML: Gmail's page only accepts
+ * vetted HTML, and nothing here is ever put on the page.
+ */
+function fromShowOriginal(html) {
+  const match = html.match(/<pre\b[^>]*\braw_message_text\b[^>]*>([\s\S]*?)<\/pre>/i);
+  return match ? decodeEntities(match[1].replace(/<[^>]*>/g, '')) : '';
+}
+
+function toDataUrl(bytes) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(new Blob([bytes], { type: 'message/rfc822' }));
+  });
+}
+
+/**
+ * The original message as a data: URL, ready to hand to the background
+ * worker, or the reason there is none: { dataUrl } or { reason }.
+ */
+async function fetchOriginal(bodyEl) {
+  const urls = originalUrls(messageIds(bodyEl));
+  if (!urls.length) return { reason: 'unavailable' };
+
+  for (const url of urls) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { credentials: 'include', signal: controller.signal });
+      if (!response.ok) continue;
+      // "Show original" is a web page around the message, so allow it room.
+      if (Number(response.headers.get('content-length')) > MAX_EML_BYTES * 3) return { reason: 'too_large' };
+
+      let bytes = new Uint8Array(await response.arrayBuffer());
+      if (!looksLikeEmail(new TextDecoder('latin1').decode(bytes.subarray(0, 65536)))) {
+        const text = fromShowOriginal(new TextDecoder('utf-8').decode(bytes));
+        if (!looksLikeEmail(text)) continue;
+        bytes = new TextEncoder().encode(text);
+      }
+      if (bytes.length > MAX_EML_BYTES) return { reason: 'too_large' };
+
+      return { dataUrl: await toDataUrl(bytes) };
+    } catch (err) {
+      // Refused, sent somewhere else or timed out: try the next address.
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { reason: 'unavailable' };
+}
+
+/** chrome.runtime.sendMessage as a promise. Throws if the extension was reloaded. */
+function ask(message) {
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage(message, (reply) => {
+      if (chrome.runtime.lastError) {
+        resolve({ ok: false, message: 'The extension background worker did not reply.' });
+        return;
+      }
+      resolve(reply);
+    });
+  });
+}
+
+/**
+ * Scan one message: the whole file when the full check is on and Gmail
+ * hands it over, otherwise the text on the page.
+ *
+ * `coverage` says which, for the line under the verdict: full, off,
+ * unavailable, too_large or refused. `virusTotal` asks for its links (and
+ * attachments' fingerprints) to be checked with VirusTotal.
+ */
+async function runScan(bodyEl, fullCheck, virusTotal) {
+  const textRequest = { type: 'analyze', emailText: extractEmail(bodyEl), sender: extractSender(bodyEl), checkUrls: virusTotal };
+  if (!fullCheck) return { data: await ask(textRequest), coverage: 'off' };
+
+  const original = await fetchOriginal(bodyEl);
+  let coverage = original.reason || 'unavailable';
+
+  if (original.dataUrl) {
+    const data = await ask({ type: 'analyze-eml', eml: original.dataUrl, checkUrls: virusTotal });
+    if (data && data.ok) return { data, coverage: 'full' };
+    // A missing token, the rate limit or a server that is down would stop
+    // the text scan too, so say so instead of trying again without the file.
+    const fileRefused = data && (data.status === 413 || data.status === 422 || data.error === 'bad_response');
+    if (!fileRefused) return { data, coverage: 'full' };
+    coverage = 'refused';
+  }
+
+  return { data: await ask(textRequest), coverage };
+}
+
+/* ------------------------------------------------------------------ *
  * Highlighting
  * ------------------------------------------------------------------ */
 
@@ -309,7 +495,11 @@ function bannerTop(statusText) {
  * Loading state, shown while the real request is in flight. The steps only
  * advance visually; the last one stays open until the answer arrives.
  */
-function renderLoading(banner) {
+const TEXT_STEPS = ['Email content', 'Suspicious phrases', 'Threat intelligence'];
+const FULL_STEPS = ['Original email from Gmail', 'Attachments and sender checks', 'Suspicious phrases', 'Threat intelligence'];
+const STEP_AT_MS = [600, 1400, 2400];
+
+function renderLoading(banner, labels = TEXT_STEPS) {
   stopTimers(banner);
   banner.className = 'pg-banner pg-loading';
   banner.textContent = '';
@@ -322,7 +512,7 @@ function renderLoading(banner) {
   banner.appendChild(bar);
 
   const list = el('ul', 'pg-steps');
-  const steps = ['Email content', 'Suspicious phrases', 'Threat intelligence'].map((label) => {
+  const steps = labels.map((label) => {
     const item = el('li', 'pg-step');
     item.appendChild(el('span', 'pg-step-dot'));
     item.appendChild(el('span', 'pg-step-label', label));
@@ -333,10 +523,10 @@ function renderLoading(banner) {
 
   const set = (item, state) => { item.className = `pg-step ${state ? `is-${state}` : ''}`; };
   set(steps[0], 'active');
-  banner._pgTimers = [
-    setTimeout(() => { set(steps[0], 'done'); set(steps[1], 'active'); }, 600),
-    setTimeout(() => { set(steps[1], 'done'); set(steps[2], 'active'); }, 1400),
-  ];
+  banner._pgTimers = steps.slice(1).map((step, i) => setTimeout(() => {
+    set(steps[i], 'done');
+    set(step, 'active');
+  }, STEP_AT_MS[i] ?? STEP_AT_MS[STEP_AT_MS.length - 1] + 1000 * (i - STEP_AT_MS.length + 1)));
 }
 
 function renderError(banner, message) {
@@ -411,7 +601,115 @@ function animateScores(banner, metrics) {
   banner._pgTimers.push(setTimeout(step, 120));
 }
 
-function renderResult(banner, bodyEl, data) {
+const COVERAGE = {
+  full: 'Checked the whole email: text, links, attachments, pictures and sender checks.',
+  off: 'Checked the text only. The full check is turned off in the extension’s settings.',
+  unavailable: 'Checked the text only: Gmail did not hand over the original email.',
+  too_large: 'Checked the text only: this email is over 10 MB, too large for a full check.',
+  refused: 'Checked the text only: the server could not read the original email.',
+};
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// What VirusTotal said about one attachment's fingerprint.
+const VT_FILE = {
+  malicious: 'VirusTotal: flagged as malicious.',
+  suspicious: 'VirusTotal: flagged as suspicious.',
+  clean: 'VirusTotal: no engine flags it.',
+  unknown: 'Never seen by VirusTotal.',
+  error: 'VirusTotal could not check it.',
+};
+
+/**
+ * One line on what VirusTotal checked. Its free tier answers four requests
+ * a minute, so "could not check" is expected now and then and says why.
+ */
+function virusTotalLine(vt) {
+  const total = (vt.links || 0) + (vt.files || 0);
+  if (!total) return { cls: 'none', text: 'VirusTotal: no links or attachments to check.' };
+  if ((vt.unchecked || 0) >= total) {
+    return { cls: 'busy', text: 'VirusTotal could not answer right now: its free limit is 4 checks a minute. Scan again in a minute.' };
+  }
+  const what = [vt.links ? plural(vt.links, 'link') : '', vt.files ? plural(vt.files, 'attachment') : ''].filter(Boolean).join(' and ');
+  let text = `VirusTotal checked ${what}: ${vt.flagged ? `${vt.flagged} flagged.` : 'none flagged.'}`;
+  if (vt.unchecked) text += ` ${vt.unchecked} could not be checked (limit of 4 a minute).`;
+  return { cls: vt.flagged ? 'bad' : 'ok', text };
+}
+
+/**
+ * Serious warning signs from the whole file or the links, above everything
+ * else - as on the website report - because the text model reads words only
+ * and a harmless-sounding email can still carry a disguised program or a
+ * lookalike link.
+ */
+function warningsAlert(warnings, isPhishing) {
+  const alert = el('div', `pg-alert${isPhishing ? '' : ' pg-alert-override'}`);
+  alert.setAttribute('role', 'alert');
+  alert.appendChild(el('strong', 'pg-alert-title', isPhishing
+    ? `${plural(warnings.length, 'serious warning sign')} back this up.`
+    : `The words look harmless, but PanshengGuard found ${plural(warnings.length, 'serious warning sign')}. Treat this email as dangerous.`));
+  const list = el('ul', 'pg-alert-list');
+  warnings.slice(0, 4).forEach((warning) => list.appendChild(el('li', '', warning)));
+  alert.appendChild(list);
+  return alert;
+}
+
+/** What only the whole file shows: sender checks, attachments, pictures. */
+function emailFileBlock(file, warnings, compact) {
+  const attachments = Array.isArray(file.attachments) ? file.attachments : [];
+  const auth = file.auth || {};
+  const passed = ['spf', 'dkim', 'dmarc'].filter((key) => auth[key] === 'pass').length;
+
+  const wrap = compact ? document.createElement('details') : el('div');
+  wrap.className = 'pg-file';
+  wrap.appendChild(compact
+    ? el('summary', '', `Email file: ${plural(attachments.length, 'attachment')} · sender checks ${passed}/3 passed`)
+    : el('div', 'pg-kicker', 'Email file'));
+
+  const checks = el('div', 'pg-auth');
+  [['spf', 'SPF'], ['dkim', 'DKIM'], ['dmarc', 'DMARC']].forEach(([key, label]) => {
+    const value = typeof auth[key] === 'string' ? auth[key] : '';
+    const state = value === 'pass' ? 'pass' : (/fail|error/.test(value) ? 'fail' : 'unknown');
+    checks.appendChild(el('span', `pg-auth-chip pg-auth-${state}`, `${label} ${value || 'not found'}`));
+  });
+  if (file.from_domain) checks.appendChild(el('span', 'pg-auth-from', `from ${file.from_domain}`));
+  wrap.appendChild(checks);
+
+  if (attachments.length) {
+    const list = el('ul', 'pg-attachments');
+    attachments.forEach((attachment) => {
+      const notes = Array.isArray(attachment.warnings) ? attachment.warnings : [];
+      const item = el('li', notes.length ? 'pg-att pg-att-bad' : 'pg-att');
+      item.appendChild(el('span', 'pg-att-name', attachment.name || 'unnamed'));
+      item.appendChild(el('span', 'pg-att-note', notes.length ? notes.join(' ') : 'No warning signs found.'));
+      if (VT_FILE[attachment.virustotal]) {
+        item.appendChild(el('span', `pg-att-vt pg-att-vt-${attachment.virustotal}`, VT_FILE[attachment.virustotal]));
+      }
+      list.appendChild(item);
+    });
+    wrap.appendChild(list);
+  } else {
+    wrap.appendChild(el('div', 'pg-file-line', 'No attachments.'));
+  }
+
+  const pictures = [];
+  if (file.pictures) pictures.push(plural(file.pictures, 'picture'));
+  if (file.qr_codes) pictures.push(`${plural(file.qr_codes, 'QR code')} read`);
+  if (pictures.length) wrap.appendChild(el('div', 'pg-file-line', pictures.join(' · ')));
+
+  // Findings not already in the alert above.
+  const findings = (Array.isArray(file.findings) ? file.findings : [])
+    .filter((finding) => !warnings.includes(finding.text));
+  if (findings.length) {
+    const list = el('ul', 'pg-signals pg-file-findings');
+    findings.forEach((finding) => list.appendChild(el('li', '', finding.text)));
+    wrap.appendChild(list);
+  }
+
+  return wrap;
+}
+
+function renderResult(banner, bodyEl, data, coverage = 'off') {
   stopTimers(banner);
 
   if (!data || !data.ok) {
@@ -423,6 +721,9 @@ function renderResult(banner, bodyEl, data) {
   const probScore = cvssFromPercent(data.probability);          // API sends a percentage
   const sophScore = cvssFromPercent(data.sophistication_score); // 0-100
   const band = severityFor(probScore);
+  const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+  // A quiet card would hide a serious warning, so it opens up when there is one.
+  const compact = band.compact && warnings.length === 0;
   const { count, used } = highlightTechniques(bodyEl, data.techniques);
 
   // Light the highlighted phrases one after another, top to bottom.
@@ -431,10 +732,11 @@ function renderResult(banner, bodyEl, data) {
     mark.classList.add('pg-hl-reveal');
   });
 
-  banner.className = `pg-banner ${band.cls}${band.compact ? ' pg-compact' : ''}`;
+  banner.className = `pg-banner ${band.cls}${compact ? ' pg-compact' : ''}${warnings.length ? ' pg-has-warnings' : ''}`;
   banner.textContent = '';
 
   banner.appendChild(bannerTop('Threat assessment'));
+  if (warnings.length) banner.appendChild(warningsAlert(warnings, data.label === 'PHISHING'));
 
   // --- score + detected ---
   const main = el('div', 'pg-main');
@@ -477,8 +779,8 @@ function renderResult(banner, bodyEl, data) {
   if (signals.length) {
     // Quiet bands hide the reasoning behind a summary line; the loud bands
     // show it outright, because that is when the reader needs it.
-    const host = band.compact ? document.createElement('details') : el('div', 'pg-signals-wrap');
-    if (band.compact) {
+    const host = compact ? document.createElement('details') : el('div', 'pg-signals-wrap');
+    if (compact) {
       host.appendChild(el('summary', '', `${signals.length} thing${signals.length === 1 ? '' : 's'} worth knowing`));
     } else {
       host.appendChild(el('div', 'pg-kicker', 'Why'));
@@ -490,6 +792,14 @@ function renderResult(banner, bodyEl, data) {
   } else {
     banner.appendChild(el('p', 'pg-none', 'No structural red flags fired on this message.'));
   }
+
+  // --- the whole file ---
+  if (data.email_file) banner.appendChild(emailFileBlock(data.email_file, warnings, compact));
+  if (data.virustotal) {
+    const vt = virusTotalLine(data.virustotal);
+    banner.appendChild(el('div', `pg-vt pg-vt-${vt.cls}`, vt.text));
+  }
+  banner.appendChild(el('div', `pg-coverage pg-coverage-${coverage === 'full' ? 'full' : 'text'}`, COVERAGE[coverage] || COVERAGE.off));
 
   // --- actions ---
   const actions = el('div', 'pg-actions');
@@ -552,7 +862,7 @@ function attach(bodyEl) {
   // Manual rather than automatic on purpose: scanning every message as it
   // opens would send the contents of the whole mailbox to the server, and
   // would burn the per-user rate limit within seconds of scrolling.
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
     // After the extension is reloaded or updated in chrome://extensions, the
     // copy of this script already running in an open Gmail tab is cut off
     // from it ("Extension context invalidated"). Say so plainly instead of
@@ -565,19 +875,23 @@ function attach(bodyEl) {
     button.disabled = true;
     button.textContent = 'Scanning…';
     clearHighlights(bodyEl);
-    renderLoading(banner);
 
     try {
-      chrome.runtime.sendMessage(
-        { type: 'analyze', emailText: extractEmail(bodyEl), sender: extractSender(bodyEl), checkUrls: false },
-        (data) => {
-          button.disabled = false;
-          button.textContent = 'Scan again';
-          renderResult(banner, bodyEl, data);
-        }
-      );
+      const { fullCheck, virusTotal } = await chrome.storage.local.get({ fullCheck: true, virusTotal: true });
+      renderLoading(banner, (fullCheck ? FULL_STEPS : TEXT_STEPS)
+        .map((step) => (virusTotal && step === 'Threat intelligence' ? 'VirusTotal and threat intelligence' : step)));
+      const { data, coverage } = await runScan(bodyEl, fullCheck, virusTotal);
+      button.disabled = false;
+      button.textContent = 'Scan again';
+      renderResult(banner, bodyEl, data, coverage);
     } catch (err) {
-      showReloadNotice(banner, button);
+      if (!extensionAlive()) {
+        showReloadNotice(banner, button);
+        return;
+      }
+      button.disabled = false;
+      button.textContent = 'Scan with PanshengGuard';
+      renderError(banner, `Something went wrong while scanning: ${err && err.message ? err.message : err}`);
     }
   });
 
