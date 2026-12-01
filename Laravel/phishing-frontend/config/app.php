@@ -67,6 +67,10 @@ return [
 
     'timezone' => 'UTC',
 
+    // Timestamps are stored in UTC. Evidence reports and the verification
+    // page show them in this zone as well, next to the UTC value.
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Kuala_Lumpur'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

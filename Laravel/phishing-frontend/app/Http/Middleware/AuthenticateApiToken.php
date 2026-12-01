@@ -42,6 +42,13 @@ class AuthenticateApiToken
             ], 401);
         }
 
+        if ($user->isDisabled()) {
+            return response()->json([
+                'error' => 'account_disabled',
+                'message' => 'This account has been disabled by an administrator.',
+            ], 403);
+        }
+
         Auth::setUser($user);
         $request->setUserResolver(fn () => $user);
 

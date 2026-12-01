@@ -27,6 +27,7 @@
       $emailIsExcerpt  bool    true when $emailText is the stored, masked 200-char snippet
       $animate         bool    replay the scan sequence on load (fresh results only)
       $savedReportUrl  ?string link to the stored report, when there is one
+      $evidenceReportUrl ?string POST target for the evidence report PDF, owner only
       $scannedAt       ?string timestamp line for stored reports
       $context         string  'result' | 'history'
 --}}
@@ -36,6 +37,7 @@
     $emailIsExcerpt = $emailIsExcerpt ?? false;
     $animate        = $animate ?? false;
     $savedReportUrl = $savedReportUrl ?? null;
+    $evidenceReportUrl = $evidenceReportUrl ?? null;
     $scannedAt      = $scannedAt ?? null;
     $context        = $context ?? 'result';
 
@@ -450,6 +452,17 @@
             Scan another email
         </a>
         <div class="btn-row">
+            @if ($evidenceReportUrl)
+                {{-- POST: each export is a custody event. data-no-busy because the
+                     response is a download and the page does not reload. --}}
+                <form method="POST" action="{{ $evidenceReportUrl }}" data-no-busy style="margin: 0;">
+                    @csrf
+                    <button type="submit" class="btn btn-secondary">
+                        <x-icon name="download" />
+                        Evidence report (PDF)
+                    </button>
+                </form>
+            @endif
             @if ($savedReportUrl)
                 <a href="{{ $savedReportUrl }}" class="btn btn-secondary">
                     Open saved report

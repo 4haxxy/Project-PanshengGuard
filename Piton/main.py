@@ -14,6 +14,7 @@ import logging
 import threading
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -26,7 +27,7 @@ from defence import normalise
 from features import FEATURE_ORDER, extract_features, extract_links, find_sender, host_of
 from preprocess import preprocess
 from score import score_label, sophistication_score, generate_tips
-from virustotal import extract_urls, scan_urls
+from virustotal import extract_urls, scan_urls, is_configured as virustotal_configured
 
 # -------------------------------------------------
 # CONFIG
@@ -548,9 +549,39 @@ class AnalyzeResponse(BaseModel):
 # ENDPOINTS
 # -------------------------------------------------
 
+def _training_info() -> dict:
+    """What train.py recorded next to the model it saved (threshold.json)."""
+    try:
+        with open(BASE / "threshold.json", encoding="utf-8") as f:
+            info = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return info if isinstance(info, dict) else {}
+
+
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "model_loaded": MODEL is not None}
+    # The website's admin page reads this. Nothing in it is secret: it says
+    # whether a VirusTotal key is set, never the key itself.
+    try:
+        trained_at = datetime.fromtimestamp(
+            (BASE / "model.pkl").stat().st_mtime, timezone.utc
+        ).isoformat(timespec="seconds")
+    except OSError:
+        trained_at = None
+
+    n_features = getattr(MODEL, "n_features_in_", None)
+
+    return {
+        "status": "ok",
+        "model_loaded": MODEL is not None,
+        "model": type(MODEL).__name__ if MODEL is not None else None,
+        "features": int(n_features) if n_features is not None else None,
+        "threshold": THRESHOLD,
+        "dataset": _training_info().get("dataset"),
+        "trained_at": trained_at,
+        "virustotal_configured": virustotal_configured(),
+    }
 
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)

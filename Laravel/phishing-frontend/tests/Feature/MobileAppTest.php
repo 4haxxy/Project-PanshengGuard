@@ -21,7 +21,8 @@ class MobileAppTest extends TestCase
         $this->assertSame('/', $manifest['start_url']);
 
         foreach ($manifest['icons'] as $icon) {
-            $this->assertFileExists(public_path(ltrim($icon['src'], '/')));
+            // The src carries a cache-busting "?v=" that is not part of the file name.
+            $this->assertFileExists(public_path(ltrim(parse_url($icon['src'], PHP_URL_PATH), '/')));
         }
         $sizes = array_column($manifest['icons'], 'sizes');
         $this->assertContains('192x192', $sizes);

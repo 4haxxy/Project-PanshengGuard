@@ -1,0 +1,98 @@
+/* Evidence report: the custody section on a saved report and the public
+   verification page. Uses the design tokens from app.css, so light and dark
+   themes both work. */
+
+/* settings-section caps its body at 560px for forms; the custody table needs the room. */
+.settings-section.ev-wide .body { max-width: none; min-width: 0; }
+
+.ev-status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+  padding: var(--s-5) var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.ev-status svg { flex: none; width: 28px; height: 28px; }
+.ev-status h2, .ev-status h3 { margin: 0; font-size: 1.15rem; }
+.ev-status p { margin: var(--s-1) 0 0; color: var(--text-2); }
+.ev-status.is-ok { border-color: color-mix(in srgb, var(--ok) 35%, transparent); background: var(--ok-soft); }
+.ev-status.is-ok svg { color: var(--ok); }
+.ev-status.is-bad { border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: var(--danger-soft); }
+.ev-status.is-bad svg { color: var(--danger); }
+.ev-status.is-warn { border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: var(--warn-soft); }
+.ev-status.is-warn svg { color: var(--warn); }
+
+.ev-facts { margin: var(--s-6) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.ev-facts li {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: var(--s-4);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.ev-facts .k { color: var(--text-3); font-size: 0.86rem; }
+.ev-hash { font-family: var(--font-mono); font-size: 0.8rem; word-break: break-all; }
+.ev-ok { color: var(--ok); font-weight: 600; }
+.ev-bad { color: var(--danger); font-weight: 600; }
+
+.ev-log-wrap { margin-top: var(--s-6); overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.ev-log { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.ev-log th, .ev-log td { padding: var(--s-3) var(--s-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.ev-log th { background: var(--bg-subtle); color: var(--text-3); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.ev-log tr:last-child td { border-bottom: none; }
+.ev-log .seq { font-family: var(--font-mono); color: var(--text-3); }
+.ev-log .when { white-space: nowrap; }
+.ev-log .when small { display: block; color: var(--text-3); font-family: var(--font-mono); font-size: 0.72rem; }
+.ev-log tr.is-broken td { background: var(--danger-soft); }
+.ev-log .entry-hash { display: block; margin-top: 2px; color: var(--text-3); font-family: var(--font-mono); font-size: 0.72rem; cursor: help; }
+
+.ev-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-6); }
+.ev-actions form { margin: 0; }
+
+.ev-check { margin-top: var(--s-4); }
+.ev-check textarea { width: 100%; font-family: var(--font-mono); font-size: 0.82rem; }
+.ev-check-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); margin-top: var(--s-3); }
+.ev-check-result:empty { display: none; }
+.ev-check-result .ev-hash { display: block; margin-top: var(--s-1); color: var(--text-3); }
+
+.ev-note { margin-top: var(--s-6); color: var(--text-3); font-size: 0.82rem; }
+
+@media (max-width: 640px) {
+  .ev-facts li { grid-template-columns: 1fr; gap: var(--s-1); }
+
+  /* On a phone (the verification page is usually opened from the QR code)
+     each custody entry becomes a card instead of a five-column table. */
+  .ev-log thead { display: none; }
+  .ev-log tbody, .ev-log tr, .ev-log td { display: block; }
+  .ev-log tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--s-4) var(--s-4) var(--s-4) 56px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ev-log tr:last-child { border-bottom: none; }
+  .ev-log td { padding: 0; border: 0; }
+  .ev-log td.seq {
+    position: absolute;
+    left: var(--s-4);
+    top: var(--s-4);
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--bg-muted);
+    font-size: 0.76rem;
+  }
+  .ev-log td.action { order: -1; color: var(--text); font-weight: 600; font-size: 0.95rem; }
+  .ev-log .when { white-space: normal; color: var(--text-2); }
+  .ev-log .when small { display: inline; margin-left: 6px; }
+  .ev-log td.actor::before { content: attr(data-label) ": "; color: var(--text-3); }
+  .ev-log td.details { color: var(--text-2); }
+  .ev-log tr.is-broken { background: var(--danger-soft); }
+  .ev-log tr.is-broken td { background: none; }
+}

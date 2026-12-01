@@ -10,7 +10,7 @@
         <h1 style="max-width: 18ch;">Privacy policy</h1>
         <p class="lead">
             What PanshengGuard keeps when you use it, why it keeps it, and how to remove it.
-            Last updated 22 October 2026.
+            Last updated 27 November 2026.
         </p>
     </header>
 
@@ -47,6 +47,8 @@
                     <li><strong>Excerpt</strong><span>The first 200 characters of the email, masked</span></li>
                     <li><strong>Word list</strong><span>The words the model read: lower case, masked, without numbers, punctuation or common words</span></li>
                     <li><strong>Result</strong><span>The verdict, scores, matched techniques, link results and tips</span></li>
+                    <li><strong>Evidence hash</strong><span>A SHA-256 fingerprint of the full email. It proves which email was analysed but cannot be turned back into the text</span></li>
+                    <li><strong>Custody log</strong><span>When the analysis was made, sealed, exported as a report, verified or opened by an administrator</span></li>
                 </ul>
                 <p style="margin-top: 16px;">
                     Analyses made without an account are stored with an anonymous session reference and no name or
@@ -109,6 +111,12 @@
                 <h2>Sharing</h2>
             </div>
             <div class="split-body">
+                <p>
+                    PanshengGuard&rsquo;s administrators can see account names and email addresses, and the masked
+                    excerpt and result of each analysis, to run and protect the service. Each time an administrator
+                    opens an analysis, it is recorded in that analysis&rsquo;s custody log, which you can see in your
+                    history. Administrators&rsquo; own actions are kept in a separate log they cannot edit.
+                </p>
                 <p>
                     Your data is not sold, rented or used for advertising, and it is not shared beyond the services
                     named on this page. PanshengGuard&rsquo;s use of information received from Google APIs adheres

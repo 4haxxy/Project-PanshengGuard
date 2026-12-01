@@ -6,6 +6,7 @@ use App\Models\Scan;
 use App\Models\User;
 use App\Support\PiiMasker;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -23,6 +24,10 @@ class PhishingAnalyzer
 {
     public const TIMEOUT = 30;
 
+    public function __construct(private EvidenceLedger $ledger)
+    {
+    }
+
     /**
      * @param  string      $emailText  raw pasted text
      * @param  bool        $checkUrls  run the VirusTotal lookup
@@ -30,6 +35,7 @@ class PhishingAnalyzer
      * @param  string      $clientId   rate-limit identity sent to the API
      * @param  string|null $sessionId  web session, for attributing guest scans
      * @param  string|null $sender     sender's address, when the caller knows it
+     * @param  string      $channel    where the email came from: "web" or "extension"
      *
      * @return array{ok: bool, status: int, result?: array, scan?: Scan, error?: string}
      */
@@ -40,6 +46,7 @@ class PhishingAnalyzer
         string $clientId,
         ?string $sessionId = null,
         ?string $sender = null,
+        string $channel = 'web',
     ): array {
         $apiUrl = config('services.phishing_api.url');
 
@@ -79,7 +86,13 @@ class PhishingAnalyzer
 
         $result = $response->json();
 
-        $scan = Scan::create([
+        // Hash the original before anything is masked or cut: this is the only
+        // trace of the full email that is kept.
+        $evidence = EvidenceLedger::fingerprint($emailText);
+
+        // The scan and its custody log are stored together or not at all, so
+        // there is never a scan without a log.
+        $scan = DB::transaction(fn () => tap(Scan::create([
             'user_id' => $user?->id,
             'session_id' => $sessionId,
 
@@ -99,7 +112,11 @@ class PhishingAnalyzer
             'signals' => $result['signals'] ?? [],
             'link_trusted' => $result['link_trusted'] ?? null,
             'clean_tokens' => $result['clean_tokens'] ?? null,
-        ]);
+
+            'evidence_sha256' => $evidence['sha256'],
+            'evidence_bytes' => $evidence['bytes'],
+            'evidence_source' => $channel,
+        ]), fn (Scan $scan) => $this->ledger->open($scan, $user, $channel)));
 
         return [
             'ok' => true,

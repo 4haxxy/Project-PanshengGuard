@@ -53,6 +53,7 @@ class ExtensionController extends Controller
             user: $user,
             clientId: 'user:' . $user->id,
             sender: $validated['sender'] ?? null,
+            channel: 'extension',
         );
 
         if (!$outcome['ok']) {

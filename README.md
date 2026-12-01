@@ -99,6 +99,12 @@ From the `Laravel/phishing-frontend` directory, install PHP dependencies if nece
 composer install
 ```
 
+Create or update the database tables. Run this again whenever you pull code that adds a migration (Docker does it on every start):
+
+```bash
+php artisan migrate
+```
+
 Clear the cached views:
 
 ```bash
@@ -245,4 +251,44 @@ How it is wired:
 - `public/manifest.json` makes the site installable and registers the share target.
 - `public/icons/` holds the app icons, rendered from `public/favicon.svg`.
 - `POST /share` receives the shared text and pre-fills the scanner. It never runs an analysis itself, which is why it can skip the CSRF check.
+
+## EVIDENCE REPORT (CHAIN OF CUSTODY)
+
+Every scan, from the website or the extension, is recorded as evidence:
+
+- **Evidence hash:** SHA-256 of the email as received (line endings normalised to LF, ends trimmed). The full email is still not stored. The hash lets whoever holds the original prove it is the email that was analysed.
+- **Seal:** SHA-256 over the stored findings (verdict, scores, techniques, VirusTotal results, evidence hash). If the database row is edited later, the recomputed seal no longer matches.
+- **Custody log:** an append-only list of what happened to the evidence (acquired, analysed, sealed, report exported, printed report verified). Each entry hashes the entry before it, and the first entry points at the seal, so changing or deleting any entry breaks the chain from that point.
+
+Signed-in users download a PDF from the result page or from **History → a scan → Evidence & chain of custody**. The PDF has the case details, evidence hash, findings, custody log, integrity checks, a handover signature block, and a QR code. The QR code opens the public page `/verify/{token}`. That page recomputes every hash, confirms the printed report's export entry is still in the chain, and lets the visitor paste the original email to compare SHA-256 in the browser. It does not show the email excerpt or the owner's email address.
+
+Scans made before this feature have no evidence hash. They are sealed the first time someone asks for their report, and the report says so.
+
+The report follows the evidence-handling principles of ISO/IEC 27037 (identify, collect, acquire, preserve). It is a prototype and is not certified as legal evidence. Code: `app/Services/EvidenceLedger.php`, `app/Http/Controllers/EvidenceReportController.php`, `resources/views/reports/evidence.blade.php`.
+
+## ADMIN PANEL
+
+Admin rights are granted only from the command line, never from a page on the site. From `Laravel/phishing-frontend`:
+
+```bash
+php artisan pansheng:admin someone@example.com           # make an account an administrator
+php artisan pansheng:admin someone@example.com --revoke  # take the rights away
+```
+
+The account must already exist, so sign in once first. An **Admin** link then appears in the menu, at `/admin`. Everyone else gets a 404 there.
+
+- **Overview:** cases, phishing rate, users and sealed evidence; analyses per day for 30 days; where cases come from (website, extension, or from before evidence capture); tactics seen; the domains VirusTotal flagged most; the most common red flags.
+- **System health:** whether the detection API answers, with the model, feature count, threshold and training date it reports from `/api/health`. VirusTotal: whether a key is set, and whether recent link checks got an answer. It is judged from stored scans, so the page never uses up the free quota. Also database size, PHP and Laravel versions, debug mode and free disk.
+- **Threat intel:** found by comparing every stored analysis. Nothing extra is collected: it reads the masked excerpt, the word list the model read (`clean_tokens`) and the link results.
+  - **Campaigns:** the same phishing email reported more than once. Scans are compared by TF-IDF cosine similarity of their word lists. A scan joins the campaign whose centre it is at least 60% similar to, so two different emails are not chained together through a third. A group is shown once any report in it was classified phishing. Each campaign shows reports, distinct reporters (users and guest sessions), first and last seen, key words, brands, bad links and its cases. **Verdicts disagree** marks a campaign the model classified differently across reports: worth a manual review, and possibly an attempt to slip past the model.
+  - **Impersonated brands:** Malaysian banks, e-wallets, couriers, government agencies, telcos and online services named in each email, from `config/brands.php`. Add a brand there and nothing else needs to change. **Lookalike domains** are link hosts that point at a brand without being its real domain: `maybank2u-secure.example`, or a misspelling one letter away such as `maybannk2u-secure.com`. Shows phishing and total mentions, an 8-week trend per brand, and totals by sector.
+  - **Indicators:** the domains VirusTotal flagged most, and the most common red flags.
+  - A case page names its campaign and brands. The overview shows the top campaigns and brands.
+- **Evidence integrity:** **Run integrity check** recomputes the seal and custody chain of every sealed case and lists any that fail. To show it working, change a scan's `label` in `database.sqlite` with DB Browser for SQLite, then run the check.
+- **Cases:** every analysis from every user and guest, with filters, an integrity badge per row, and a case page with the findings, masked excerpt, hashes and custody log. Opening a case adds a **Viewed by administrator** entry to that case's custody log, which the owner sees in their history and on the PDF. Older scans that were never sealed are sealed retrospectively the first time an admin opens them, so the access can be recorded.
+- **Users:** accounts with case counts, last activity and extension status. Admins can revoke an extension token, disable an account (signed out everywhere, cannot sign in with password or Google, extension calls get 403), and re-enable it. Administrator accounts cannot be disabled from the panel.
+- **Session security:** an administrator is signed out after 15 minutes without activity (`ADMIN_IDLE_MINUTES` in `.env`; set it to 1 for a demonstration). It is enforced on the server, on every page of the site. Admin pages count scrolling and typing as activity, show a countdown with **Stay signed in** in the last minute, and go to the sign-in page when time runs out, so admin data is not left on an unattended screen. After signing in again you return to the page you were on. Administrators never keep a "remember me" login, whether they ticked the box or used Google, and a remember-me cookie never signs an admin in. Each automatic sign-out is written to the audit log.
+- **Audit log:** every admin action (opening a case, integrity checks, token revocations, disabling and enabling accounts, admin rights granted from the command line). Hash-chained like the custody log, and verified each time the page opens.
+
+Code: `app/Http/Controllers/Admin/`, `app/Services/AdminAudit.php`, `app/Services/SystemHealth.php`, `app/Services/ThreatIntel.php`, `app/Support/BrandDetector.php`, `config/brands.php`, `resources/views/admin/`.
 

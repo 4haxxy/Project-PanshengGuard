@@ -45,6 +45,11 @@ _log = logging.getLogger("phishing_detector")
 _URL_RE = re.compile(r'https?://[^\s\'"<>()\[\]\\]+')
 
 
+def is_configured() -> bool:
+    """Whether an API key is set. Reported by /api/health; the key never is."""
+    return bool(API_KEY)
+
+
 def extract_urls(text: str) -> list[str]:
     seen = dict.fromkeys(_URL_RE.findall(text))
     return list(seen)[:MAX_URLS]

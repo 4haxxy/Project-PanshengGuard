@@ -27,6 +27,21 @@
                 <li><a href="{{ Route::has('dashboard') ? route('dashboard') : '#' }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">Dashboard</a></li>
                 <li><a href="{{ Route::has('history') ? route('history') : '#' }}" class="{{ request()->routeIs('history*') ? 'active' : '' }}">History</a></li>
                 <li><a href="{{ Route::has('about') ? route('about') : '#' }}" class="{{ request()->routeIs('about') ? 'active' : '' }}">About</a></li>
+                @if (Auth::user()?->isAdmin())
+                    <li><a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.*') ? 'active' : '' }}">Admin</a></li>
+                @endif
+                @auth
+                    {{-- Shown on phones only; the bar keeps its own log-out icon elsewhere. --}}
+                    <li class="nav-logout">
+                        <form method="POST" action="{{ route('logout') }}" data-no-busy>
+                            @csrf
+                            <button type="submit">
+                                <x-icon name="log-out" />
+                                Log out
+                            </button>
+                        </form>
+                    </li>
+                @endauth
             </ul>
 
             <div class="nav-actions">

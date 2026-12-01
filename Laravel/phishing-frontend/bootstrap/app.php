@@ -29,6 +29,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             \Illuminate\Http\Middleware\HandleCors::class,
         ]);
+
+        // A disabled account is signed out on its next request, including
+        // sessions that were already open when an administrator disabled it.
+        // Administrators are also signed out after a spell of inactivity, and
+        // never through a "remember me" cookie.
+        $middleware->web(append: [
+            \App\Http\Middleware\EnsureAccountIsActive::class,
+            \App\Http\Middleware\EnforceAdminSession::class,
+        ]);
+
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API routes must answer with JSON even when something fails. By

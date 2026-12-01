@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scan;
+use App\Services\EvidenceLedger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 
@@ -17,11 +18,16 @@ class HistoryController extends Controller
         return view('history.index', ['scans' => $scans]);
     }
 
-    public function show(Scan $scan)
+    public function show(Scan $scan, EvidenceLedger $ledger)
     {
         $this->authoriseOwnership($scan);
 
-        return view('history.show', ['scan' => $scan]);
+        return view('history.show', [
+            'scan' => $scan,
+            // Older scans are not sealed until their first report is made.
+            'verification' => $scan->seal_sha256 ? $ledger->verify($scan) : null,
+            'tz' => config('app.display_timezone', 'UTC'),
+        ]);
     }
 
     /**

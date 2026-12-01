@@ -49,7 +49,23 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'api_token_created_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'disabled_at' => 'datetime',
         ];
+    }
+
+    // is_admin and disabled_at are deliberately not fillable: admin rights come
+    // from "php artisan pansheng:admin", and only an administrator disables an
+    // account, so no form a user can submit reaches either of them.
+
+    public function isAdmin(): bool
+    {
+        return (bool) $this->is_admin;
+    }
+
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
     }
 
     /**

@@ -129,6 +129,90 @@ Hidup / matikan sendiri (kat folder projek):
 - Guna kat phone -> https://pansheng.my/app
   (install jadi app; Android boleh Share email dari Gmail terus ke scanner,
    iPhone copy email lepas tu tekan Paste)
+- Lepas tarik code baru yang ada migration -> kat folder Laravel\phishing-frontend:
+    php artisan migrate
+  (Docker buat sendiri masa start. Kalau lupa, scan baru akan error.)
+
+
+==================================================
+EVIDENCE REPORT (CHAIN OF CUSTODY)
+==================================================
+
+Setiap scan (website / extension) automatik:
+  - simpan SHA-256 email asal (email penuh TAK disimpan)
+  - "seal" dapatan dengan SHA-256 -> kalau orang edit database, seal tak match
+  - buka custody log: Evidence acquired -> Analysis completed -> Record sealed
+    (setiap entry simpan hash entry sebelum dia -> ubah satu, rantai putus)
+
+Guna:
+  1. Login -> scan email -> butang "Evidence report (PDF)"
+     atau History -> buka scan -> section "Evidence & chain of custody"
+  2. PDF ada: maklumat kes, hash bukti, dapatan + VirusTotal, custody log,
+     semakan integriti, ruang tandatangan serah/terima, QR code
+  3. Scan QR guna phone -> https://pansheng.my/verify/... -> "Verified"
+     (page public, tak tunjuk email owner / isi email)
+  4. Page verify ada "Check your copy": paste email asal -> SHA-256 dikira
+     dalam browser -> Match / No match
+
+Demo idea: download PDF -> bagi examiner scan QR -> keluar Verified.
+  Lepas tu paste email yang diubah 1 huruf kat "Check your copy" -> No match.
+Scan lama (sebelum feature ni) -> report masih boleh, tapi tulis
+  "sealed retrospectively" sebab hash email asal tak pernah direkod.
+Code: Laravel\phishing-frontend\app\Services\EvidenceLedger.php
+
+
+==================================================
+ADMIN PANEL  (https://pansheng.my/admin)
+==================================================
+
+Jadikan akaun admin (akaun kena wujud dulu, login sekali), kat folder Laravel\phishing-frontend:
+  php artisan pansheng:admin email@gmail.com
+  php artisan pansheng:admin email@gmail.com --revoke     # buang admin
+Lepas tu refresh page -> keluar link "Admin" kat menu.
+Orang bukan admin buka /admin -> 404 (tak tahu pun page tu wujud).
+
+Ada apa:
+  - Overview  : stat semua user, graf 30 hari, website vs extension, taktik,
+                domain paling banyak kena flag VirusTotal, red flag paling kerap
+  - System health : API Python hidup ke tak + model/threshold, key VirusTotal ada ke tak,
+                saiz database, PHP/Laravel, free disk
+  - Threat intel : * Campaigns - email phishing sama yang dilapor banyak kali (ramai user / guest)
+                     dikumpul guna TF-IDF + cosine similarity (>= 60% sama).
+                     "Verdicts disagree" = model bagi verdict lain-lain untuk email
+                     yang sama -> patut semak (mungkin cubaan lepaskan diri dari model)
+                   * Impersonated brands - Maybank, CIMB, TNG, Pos Laju, LHDN, KWSP, JPJ...
+                     + lookalike domain (maybank2u-secure.xyz, maybannk2u-secure.com typo 1 huruf)
+                     Senarai jenama: config\brands.php (tambah je kat situ, contoh WonkyBank)
+                   * Indicators - domain kena flag VirusTotal + red flag paling kerap
+  - Evidence integrity : butang "Run integrity check" -> semak SEMUA kes
+  - Cases     : semua scan (filter verdict / channel / guest), badge Intact / Tampered
+  - Users     : revoke token extension, Disable / Re-enable akaun
+  - Audit log : semua benda admin buat, hash-chained (admin pun tak boleh edit)
+
+Wow point: admin buka kes -> custody log kes tu dapat entry "Viewed by administrator"
+  -> owner nampak dalam history dia + dalam PDF. Admin pun tak boleh intai senyap.
+
+Auto logout admin:
+  - Admin idle 15 minit -> logout sendiri (user biasa tak kena)
+  - 1 minit terakhir keluar kiraan detik + butang "Stay signed in"
+  - Masa habis -> page terus tukar ke login (data admin tak tinggal atas skrin)
+  - Login balik -> terus ke page tadi
+  - Admin TAK BOLEH "Remember me" (Google login pun sama)
+  - Setiap auto logout masuk Audit log ("Signed out automatically")
+  - Nak demo cepat: dalam Laravel\phishing-frontend\.env tambah
+        ADMIN_IDLE_MINUTES=1
+    (tak payah restart). Lepas demo buang balik / tukar 15.
+
+Demo idea (kempen): suruh examiner scan email "Urgent Account Verification Required"
+  guna phone dia (tak payah login) -> refresh Admin > Threat intel ->
+  kempen tu "reports" & "reporters" naik 1, last seen = sekarang.
+
+Demo idea (tamper):
+  1. Buka database\database.sqlite guna DB Browser for SQLite
+  2. Table scans -> tukar label satu kes yang dah sealed (PHISHING -> LEGITIMATE) -> Write Changes
+  3. Admin -> Run integrity check -> kes tu keluar merah "Findings changed after sealing"
+  4. Tukar balik label asal -> run lagi -> hijau balik
+Code: Laravel\phishing-frontend\app\Http\Controllers\Admin\, app\Services\AdminAudit.php
 
 
 ==================================================

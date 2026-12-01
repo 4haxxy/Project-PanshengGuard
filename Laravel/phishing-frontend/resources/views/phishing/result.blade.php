@@ -37,6 +37,7 @@
                 'emailIsExcerpt' => false,
                 'animate'        => true,
                 'savedReportUrl' => (isset($scan) && $scan->user_id && auth()->check()) ? route('history.show', $scan) : null,
+                'evidenceReportUrl' => (isset($scan) && $scan->user_id && $scan->user_id === auth()->id()) ? route('history.evidence', $scan) : null,
                 'context'        => 'result',
             ])
         </div>
