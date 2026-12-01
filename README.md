@@ -1,6 +1,6 @@
 # PanshengGuard — Setup & Running Guide
 
-GitHub Repository: https://github.com/zuzuus/PanshengGuard
+GitHub Repository: https://github.com/4haxxy/Project-PanshengGuard
 
 There are **two ways to run the project**:
 - **Method 1:** Run locally using Python and Laravel.
@@ -20,8 +20,8 @@ Install these first:
 Open PowerShell or your terminal:
 
 ```bash
-git clone https://github.com/zuzuus/PanshengGuard.git
-cd PanshengGuard
+git clone https://github.com/4haxxy/Project-PanshengGuard.git
+cd Project-PanshengGuard
 ```
 
 ## STEP 2 — CONFIGURE THE LARAVEL ENVIRONMENT
